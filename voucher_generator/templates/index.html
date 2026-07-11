@@ -9,7 +9,7 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
     <style>
         /* CSS Variables for Dynamic Theme Switching */
-        :root, body[data-theme="light"] {
+        body[data-theme="light"] {
             --bg-gradient: radial-gradient(circle at top, #fcfbfa 0%, #f3efe9 100%);
             --text-main: #4a3e3d;
             --card-bg: #ffffff;
@@ -53,7 +53,7 @@
             --preview-shadow: 0 15px 35px rgba(44,36,33,0.08);
         }
 
-        body[data-theme="dark"] {
+        :root, body[data-theme="dark"] {
             --bg-gradient: radial-gradient(circle at top, #2e2421 0%, #1c1513 100%);
             --text-main: #f4ebe1;
             --card-bg: #17100e;
@@ -328,7 +328,7 @@
 <body>
 
 <button type="button" class="theme-toggle-btn" id="themeToggle" title="Toggle Light/Dark Mode">
-    <i class="bi bi-moon-stars-fill" id="themeIcon"></i>
+    <i class="bi bi-sun-fill" id="themeIcon"></i>
 </button>
 
 <div class="container d-flex justify-content-center align-items-center py-5">
@@ -413,7 +413,7 @@ const themeToggle = document.getElementById('themeToggle');
 const themeIcon = document.getElementById('themeIcon');
 
 themeToggle.addEventListener('click', () => {
-    const currentTheme = document.body.getAttribute('data-theme') || 'light';
+    const currentTheme = document.body.getAttribute('data-theme') || 'dark';
     if (currentTheme === 'light') {
         document.body.setAttribute('data-theme', 'dark');
         themeIcon.className = 'bi bi-sun-fill';
