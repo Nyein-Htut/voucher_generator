@@ -7,7 +7,7 @@ import uuid
 
 app = Flask(__name__)
 
-GENERATED_FOLDER = "static/generated"
+GENERATED_FOLDER = "/tmp/generated"
 
 if not os.path.exists(GENERATED_FOLDER):
     os.makedirs(GENERATED_FOLDER)
