@@ -1,4 +1,4 @@
-from flask import Flask, render_template, request, jsonify, url_for
+from flask import Flask, render_template, request, jsonify, url_for, send_from_directory
 from PIL import Image, ImageDraw, ImageFont
 from datetime import datetime
 from zoneinfo import ZoneInfo  # <--- Added for timezone support
@@ -175,12 +175,17 @@ def generate():
         filepath = os.path.join(GENERATED_FOLDER, filename)
         img.save(filepath, quality=95)
 
-        file_url = url_for('static', filename=f'generated/{filename}')
+        file_url = url_for('serve_generated', filename=filename)
         return jsonify({"success": True, "file_url": file_url})
 
     except Exception as server_error:
         print(f"Critical execution block trace failure: {server_error}")
         return jsonify({"success": False, "error": str(server_error)}), 500
+
+@app.route('/generated/<filename>')
+def serve_generated(filename):
+    return send_from_directory(GENERATED_FOLDER, filename)
+
 
 @app.route('/health')
 def health():
