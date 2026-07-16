@@ -51,6 +51,7 @@
             --modal-text: #212529;
             --close-filter: none;
             --preview-shadow: 0 15px 35px rgba(44,36,33,0.08);
+            --modal-muted-text: #6c757d;
         }
 
         :root, body[data-theme="dark"] {
@@ -95,6 +96,7 @@
             --modal-text: #f4ebe1;
             --close-filter: invert(1) grayscale(1) brightness(2);
             --preview-shadow: 0 15px 35px rgba(0,0,0,0.4);
+            --modal-muted-text: #b8a99b;
         }
 
         @keyframes rowFadeIn {
@@ -318,6 +320,10 @@
         }
         .modal-body {
             background: var(--modal-body-bg) !important;
+        }
+
+        .modal-body .text-muted {
+            color: var(--modal-muted-text) !important;
             transition: background 0.5s ease;
         }
         .btn-close {
