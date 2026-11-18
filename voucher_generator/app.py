@@ -21,7 +21,7 @@ def home():
 @app.route('/generate', methods=['POST'])
 def generate():
     try:
-        customer = request.form['customer']
+        customer = request.form.get('customer', '').strip() or '-'
         
         items = request.form.getlist('item[]')
         qtys = request.form.getlist('qty[]')
