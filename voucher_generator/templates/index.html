@@ -464,16 +464,15 @@ themeToggle.addEventListener('click', () => {
     }
 });
 
-function addItemRow() {
-    const container = document.getElementById('items-container');
-    const newRow = document.createElement('div');
-    newRow.className = 'item-row';
-    newRow.innerHTML = `
+// ---------- Item rows ----------
+function createRow(name = '', price = '', removable = true) {
+    const row = document.createElement('div');
+    row.className = 'item-row';
+    row.innerHTML = `
         <div class="d-flex justify-content-between align-items-center mb-3">
-            <input type="text" name="item[]" class="form-control me-2" placeholder="Item Name / 商品名称" required>
-            <button type="button" class="btn-delete" onclick="this.closest('.item-row').remove()">
-                <i class="bi bi-trash3-fill fs-5"></i>
-            </button>
+            <input type="text" name="item[]" class="form-control ${removable ? 'me-2' : ''}" placeholder="Item Name / 商品名称" required>
+            ${removable ? `<button type="button" class="btn-delete" onclick="this.closest('.item-row').remove()">
+                <i class="bi bi-trash3-fill fs-5"></i></button>` : ''}
         </div>
         <div class="row g-3">
             <div class="col-6">
@@ -484,9 +483,107 @@ function addItemRow() {
                 <label class="form-label-custom">Price (MMK)</label>
                 <input type="number" name="price[]" class="form-control" placeholder="0" required>
             </div>
-        </div>
-    `;
-    container.appendChild(newRow);
+        </div>`;
+    row.querySelector('[name="item[]"]').value = name;
+    row.querySelector('[name="price[]"]').value = price;
+    document.getElementById('items-container').appendChild(row);
+}
+
+function addItemRow() { createRow('', '', true); }
+
+// ---------- Voice parsing ----------
+// "六寸蛋糕160,000花束138,000车费20,000" -> items + delivery
+function parseVoice(raw) {
+    const text = raw
+        .replace(/(\d)[,，]\s*(?=\d)/g, '$1')      // 160,000 -> 160000
+        .replace(/(\d)\s+(?=\d)/g, '$1')           // 160 000 -> 160000
+        .replace(/[，。,.！!？?、]/g, ' ');
+
+    const re = /([^\d]+?)(\d+)\s*(万|千)?/g;
+    const items = [];
+    let delivery = 0, m;
+
+    while ((m = re.exec(text)) !== null) {
+        let name = m[1]
+            .replace(/^\s*(?:元|块钱|块|钱|缅币|MMK)/i, '')   // unit left over from previous number
+            .replace(/^(?:[\s和跟]|还有)+/, '')
+            .trim();
+        const amount = parseInt(m[2], 10) * (m[3] === '万' ? 10000 : m[3] === '千' ? 1000 : 1);
+        if (!name) continue;
+
+        if (/车费|运费|送货|配送|delivery/i.test(name)) delivery += amount;
+        else items.push({ name, price: amount });
+    }
+    return { items, delivery };
+}
+
+function applyVoice({ items, delivery }) {
+    document.getElementById('items-container').innerHTML = '';
+    items.forEach((it, i) => createRow(it.name, it.price, i > 0));
+    document.querySelector('[name="delivery"]').value = delivery;
+}
+
+// ---------- Speech recognition ----------
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+const micBtn = document.getElementById('micBtn');
+const micLabel = document.getElementById('micLabel');
+const micIcon = document.getElementById('micIcon');
+const transcriptBox = document.getElementById('voiceTranscript');
+const voucherForm = document.getElementById('voucherForm');
+let recognition = null, listening = false, transcript = '';
+
+function setListening(on) {
+    listening = on;
+    micBtn.classList.toggle('listening', on);
+    micIcon.className = on ? 'bi bi-stop-fill' : 'bi bi-mic-fill';
+    micLabel.textContent = on ? 'Listening… tap to stop / 点击停止' : 'Tap to speak / 点击说话';
+}
+
+if (!SR) {
+    micBtn.disabled = true;
+    micLabel.textContent = 'Voice input not supported in this browser';
+} else {
+    micBtn.addEventListener('click', () => {
+        if (listening) { recognition.stop(); return; }
+
+        transcript = '';
+        transcriptBox.textContent = '';
+        recognition = new SR();
+        recognition.lang = 'zh-CN';
+        recognition.continuous = true;
+        recognition.interimResults = true;
+
+        recognition.onresult = (e) => {
+            transcript = Array.from(e.results).map(r => r[0].transcript).join('');
+            transcriptBox.textContent = transcript;
+        };
+        recognition.onerror = (e) => {
+            if (e.error === 'not-allowed' || e.error === 'service-not-allowed')
+                alert('Microphone permission was denied.');
+        };
+        recognition.onend = () => {
+            setListening(false);
+            if (!transcript.trim()) return;
+
+            const parsed = parseVoice(transcript);
+            if (!parsed.items.length) {
+                transcriptBox.textContent = '⚠ Could not understand: ' + transcript;
+                return;
+            }
+            applyVoice(parsed);
+
+            const customer = voucherForm.querySelector('[name="customer"]');
+            if (!customer.value.trim()) {
+                customer.focus();
+                transcriptBox.textContent = '✓ ' + transcript + ' — enter customer name, then Generate';
+            } else {
+                voucherForm.requestSubmit();   // runs validation + your existing submit handler
+            }
+        };
+
+        recognition.start();
+        setListening(true);
+    });
 }
 
 document.getElementById('voucherForm').addEventListener('submit', function(e) {
