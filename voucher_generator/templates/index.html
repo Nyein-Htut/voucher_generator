@@ -143,7 +143,7 @@
             transform: scale(1.08) rotate(15deg);
             box-shadow: 0 6px 16px rgba(0,0,0,0.1);
         }
-        
+
         .voucher-card {
             border-radius: 24px;
             border: 1px solid var(--card-border);
@@ -151,7 +151,7 @@
             animation: ambientGlow 6s infinite ease-in-out;
             transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1), background 0.5s ease, border 0.5s ease;
         }
-        
+
         .brand-header {
             font-weight: 800;
             letter-spacing: 4px;
@@ -265,9 +265,15 @@
             transform: translateY(-2px);
             box-shadow: var(--btn-premium-hover-shadow), 0 0 14px var(--btn-premium-glow);
         }
-        
+
         .btn-premium:active {
             transform: translateY(0);
+        }
+
+        .btn-premium:disabled {
+            background: var(--btn-premium-bg);
+            color: var(--btn-premium-text);
+            opacity: 0.75;
         }
 
         .btn-add-item {
@@ -329,35 +335,94 @@
         .btn-close {
             filter: var(--close-filter);
         }
-        .voice-box { text-align: center; }
-.btn-mic {
-    width: 100%;
-    display: flex; align-items: center; justify-content: center; gap: 10px;
-    padding: 12px; font-weight: 600; font-size: 0.9rem;
-    border-radius: 14px;
-    background: var(--btn-add-bg);
-    color: var(--btn-add-text);
-    border: 1px solid var(--btn-add-border);
-    transition: all 0.2s ease;
-}
-.btn-mic:hover:not(:disabled) {
-    background: var(--btn-add-hover-bg);
-    border-color: var(--btn-add-hover-border);
-    color: var(--btn-add-hover-text);
-}
-.btn-mic.listening {
-    background: #e5484d; color: #fff; border-color: #e5484d;
-    animation: micPulse 1.2s infinite;
-}
-@keyframes micPulse {
-    0%   { box-shadow: 0 0 0 0 rgba(229, 72, 77, 0.5); }
-    70%  { box-shadow: 0 0 0 12px rgba(229, 72, 77, 0); }
-    100% { box-shadow: 0 0 0 0 rgba(229, 72, 77, 0); }
-}
-.voice-transcript {
-    margin-top: 8px; min-height: 1.2em;
-    font-size: 0.85rem; color: var(--sub-text-color);
-}
+
+        /* ---------- Voice input panel ---------- */
+        .voice-panel {
+            background: var(--row-bg);
+            border: 1px solid var(--row-border);
+            border-radius: 18px;
+            padding: 16px;
+            margin-bottom: 8px;
+            box-shadow: var(--row-shadow);
+            transition: border-color .3s ease, box-shadow .3s ease, background .5s ease;
+        }
+        .voice-panel[data-state="listening"] {
+            border-color: rgba(229, 72, 77, .5);
+            box-shadow: 0 0 24px rgba(229, 72, 77, .15);
+        }
+        .voice-panel[data-state="error"] { border-color: rgba(229, 72, 77, .4); }
+        .voice-top { display: flex; align-items: center; gap: 14px; }
+
+        .mic-orb {
+            position: relative; flex-shrink: 0;
+            width: 56px; height: 56px; border-radius: 50%;
+            border: none; cursor: pointer;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 1.4rem;
+            background: var(--btn-premium-bg); color: var(--btn-premium-text);
+            box-shadow: var(--btn-premium-shadow);
+            transition: transform .2s cubic-bezier(.16, 1, .3, 1), background .3s ease;
+        }
+        .mic-orb:hover { transform: scale(1.08); }
+        .mic-orb:active { transform: scale(.94); }
+        .mic-orb:disabled { opacity: .5; cursor: not-allowed; transform: none; }
+        .mic-orb .ring {
+            position: absolute; inset: 0; border-radius: 50%;
+            border: 2px solid rgba(229, 72, 77, .55);
+            opacity: 0; pointer-events: none;
+        }
+        .voice-panel[data-state="listening"] .mic-orb { background: #e5484d; color: #fff; }
+        .voice-panel[data-state="listening"] .ring { animation: orbRing 1.6s ease-out infinite; }
+        .voice-panel[data-state="listening"] .r2 { animation-delay: .8s; }
+        .voice-panel[data-state="done"] .mic-orb { background: #2fb344; color: #fff; }
+        .voice-panel[data-state="error"] .mic-orb { background: #e5484d; color: #fff; }
+        .voice-panel[data-state="processing"] #micIcon { animation: micSpin 1s linear infinite; }
+
+        @keyframes orbRing { 0% { transform: scale(1); opacity: .8; } 100% { transform: scale(1.9); opacity: 0; } }
+        @keyframes micSpin { to { transform: rotate(360deg); } }
+
+        .voice-info { flex: 1; min-width: 0; }
+        .voice-status { font-weight: 700; font-size: .9rem; color: var(--text-main); }
+        .voice-hint {
+            font-size: .75rem; color: var(--sub-text-color); margin-top: 2px;
+            white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+        }
+
+        .wave { display: none; align-items: center; gap: 3px; height: 28px; }
+        .voice-timer {
+            display: none; font-variant-numeric: tabular-nums;
+            font-size: .8rem; font-weight: 700; color: #e5484d;
+        }
+        .voice-panel[data-state="listening"] .wave { display: flex; }
+        .voice-panel[data-state="listening"] .voice-timer { display: block; }
+        .wave span {
+            width: 3px; height: 100%; border-radius: 2px; background: #e5484d;
+            animation: waveBar 1s ease-in-out infinite;
+        }
+        .wave span:nth-child(2) { animation-delay: .15s; }
+        .wave span:nth-child(3) { animation-delay: .3s; }
+        .wave span:nth-child(4) { animation-delay: .45s; }
+        .wave span:nth-child(5) { animation-delay: .6s; }
+        @keyframes waveBar { 0%, 100% { transform: scaleY(.25); } 50% { transform: scaleY(1); } }
+
+        .voice-transcript {
+            margin-top: 12px; font-size: .85rem; color: var(--sub-text-color);
+            font-style: italic; min-height: 0;
+        }
+        .voice-transcript:empty { display: none; }
+
+        .voice-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+        .voice-chips:empty { display: none; }
+        .v-chip {
+            display: inline-flex; align-items: center; gap: 6px;
+            padding: 6px 12px; border-radius: 999px; font-size: .8rem; font-weight: 600;
+            background: var(--card-bg); color: var(--text-main);
+            border: 1px solid var(--total-border);
+            animation: rowFadeIn .35s cubic-bezier(.34, 1.56, .64, 1) both;
+        }
+        .v-chip .price { color: var(--sub-text-color); font-weight: 500; }
+        .v-chip.total { background: var(--btn-premium-bg); color: var(--btn-premium-text); border-color: transparent; }
+        .v-chip.total .price { color: inherit; }
     </style>
 </head>
 <body>
@@ -377,15 +442,27 @@
             <div class="section-title">Customer Info</div>
             <div class="mb-3">
                 <input type="text" name="customer" class="form-control form-control-lg"
-                       placeholder="Customer / 客户姓名" required>
-            </div> 
-            <div class="voice-box mb-2">
-    <button type="button" id="micBtn" class="btn-mic">
-        <i class="bi bi-mic-fill" id="micIcon"></i>
-        <span id="micLabel">Tap to speak / 点击说话</span>
-    </button>
-    <div id="voiceTranscript" class="voice-transcript"></div>
+                       placeholder="Customer / 客户姓名">
             </div>
+
+            <!-- Voice input -->
+            <div class="voice-panel" id="voicePanel" data-state="idle">
+                <div class="voice-top">
+                    <button type="button" id="micBtn" class="mic-orb" aria-label="Voice input">
+                        <span class="ring r1"></span><span class="ring r2"></span>
+                        <i class="bi bi-mic-fill" id="micIcon"></i>
+                    </button>
+                    <div class="voice-info">
+                        <div class="voice-status" id="voiceStatus">Tap to speak / 点击说话</div>
+                        <div class="voice-hint" id="voiceHint">试试说: 六寸蛋糕160,000 花束138,000 车费20,000</div>
+                    </div>
+                    <div class="wave"><span></span><span></span><span></span><span></span><span></span></div>
+                    <div class="voice-timer" id="voiceTimer">0:00</div>
+                </div>
+                <div class="voice-transcript" id="voiceTranscript"></div>
+                <div class="voice-chips" id="voiceChips"></div>
+            </div>
+
             <div class="section-title d-flex justify-content-between align-items-center">
                 <span>Order Details</span>
                 <button type="button" class="btn btn-add-item" onclick="addItemRow()">
@@ -413,212 +490,4 @@
 
             <div class="mb-4 mt-3">
                 <label class="form-label-custom">Delivery Fee / 车费</label>
-                <input type="number" name="delivery" placeholder="0" class="form-control" required>
-            </div>
-
-            <div class="total-box mb-4">
-                <i class="bi bi-clock-history me-2"></i>Estimated Total: Auto Calculated in JPG
-            </div>
-
-            <button type="submit" class="btn btn-premium w-100">
-                Generate Voucher JPG
-            </button>
-        </form>
-    </div>
-</div>
-
-<div class="modal fade" id="previewModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered modal-lg">
-        <div class="modal-content rounded-4 overflow-hidden shadow-lg">
-            <div class="modal-header border-0 pt-4 px-4">
-                <h5 class="modal-title fw-bold">Voucher Preview / 凭证预览</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-            </div>
-            <div class="modal-body text-center p-4">
-                <p class="text-muted small mb-3">You can take a screenshot or use the download button below.</p>
-                <img id="voucherPreviewImage" src="" alt="Voucher Preview" class="preview-img mb-4">
-                <div class="d-flex justify-content-center gap-2">
-                    <a id="downloadButton" href="#" download="voucher.jpg" class="btn btn-premium px-4 py-2">
-                        <i class="bi bi-download me-2"></i> Download Voucher
-                    </a>
-                </div>
-            </div>
-        </div>
-    </div>
-</div>
-
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.7/dist/js/bootstrap.bundle.min.js"></script>
-<script>
-// Dynamic Light/Dark mode state control
-const themeToggle = document.getElementById('themeToggle');
-const themeIcon = document.getElementById('themeIcon');
-
-themeToggle.addEventListener('click', () => {
-    const currentTheme = document.body.getAttribute('data-theme') || 'dark';
-    if (currentTheme === 'light') {
-        document.body.setAttribute('data-theme', 'dark');
-        themeIcon.className = 'bi bi-sun-fill';
-    } else {
-        document.body.setAttribute('data-theme', 'light');
-        themeIcon.className = 'bi bi-moon-stars-fill';
-    }
-});
-
-// ---------- Item rows ----------
-function createRow(name = '', price = '', removable = true) {
-    const row = document.createElement('div');
-    row.className = 'item-row';
-    row.innerHTML = `
-        <div class="d-flex justify-content-between align-items-center mb-3">
-            <input type="text" name="item[]" class="form-control ${removable ? 'me-2' : ''}" placeholder="Item Name / 商品名称" required>
-            ${removable ? `<button type="button" class="btn-delete" onclick="this.closest('.item-row').remove()">
-                <i class="bi bi-trash3-fill fs-5"></i></button>` : ''}
-        </div>
-        <div class="row g-3">
-            <div class="col-6">
-                <label class="form-label-custom">Quantity / 数量</label>
-                <input type="number" name="qty[]" value="1" class="form-control" required>
-            </div>
-            <div class="col-6">
-                <label class="form-label-custom">Price (MMK)</label>
-                <input type="number" name="price[]" class="form-control" placeholder="0" required>
-            </div>
-        </div>`;
-    row.querySelector('[name="item[]"]').value = name;
-    row.querySelector('[name="price[]"]').value = price;
-    document.getElementById('items-container').appendChild(row);
-}
-
-function addItemRow() { createRow('', '', true); }
-
-// ---------- Voice parsing ----------
-// "六寸蛋糕160,000花束138,000车费20,000" -> items + delivery
-function parseVoice(raw) {
-    const text = raw
-        .replace(/(\d)[,，]\s*(?=\d)/g, '$1')      // 160,000 -> 160000
-        .replace(/(\d)\s+(?=\d)/g, '$1')           // 160 000 -> 160000
-        .replace(/[，。,.！!？?、]/g, ' ');
-
-    const re = /([^\d]+?)(\d+)\s*(万|千)?/g;
-    const items = [];
-    let delivery = 0, m;
-
-    while ((m = re.exec(text)) !== null) {
-        let name = m[1]
-            .replace(/^\s*(?:元|块钱|块|钱|缅币|MMK)/i, '')   // unit left over from previous number
-            .replace(/^(?:[\s和跟]|还有)+/, '')
-            .trim();
-        const amount = parseInt(m[2], 10) * (m[3] === '万' ? 10000 : m[3] === '千' ? 1000 : 1);
-        if (!name) continue;
-
-        if (/车费|运费|送货|配送|delivery/i.test(name)) delivery += amount;
-        else items.push({ name, price: amount });
-    }
-    return { items, delivery };
-}
-
-function applyVoice({ items, delivery }) {
-    document.getElementById('items-container').innerHTML = '';
-    items.forEach((it, i) => createRow(it.name, it.price, i > 0));
-    document.querySelector('[name="delivery"]').value = delivery;
-}
-
-// ---------- Speech recognition ----------
-const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-const micBtn = document.getElementById('micBtn');
-const micLabel = document.getElementById('micLabel');
-const micIcon = document.getElementById('micIcon');
-const transcriptBox = document.getElementById('voiceTranscript');
-const voucherForm = document.getElementById('voucherForm');
-let recognition = null, listening = false, transcript = '';
-
-function setListening(on) {
-    listening = on;
-    micBtn.classList.toggle('listening', on);
-    micIcon.className = on ? 'bi bi-stop-fill' : 'bi bi-mic-fill';
-    micLabel.textContent = on ? 'Listening… tap to stop / 点击停止' : 'Tap to speak / 点击说话';
-}
-
-if (!SR) {
-    micBtn.disabled = true;
-    micLabel.textContent = 'Voice input not supported in this browser';
-} else {
-    micBtn.addEventListener('click', () => {
-        if (listening) { recognition.stop(); return; }
-
-        transcript = '';
-        transcriptBox.textContent = '';
-        recognition = new SR();
-        recognition.lang = 'zh-CN';
-        recognition.continuous = true;
-        recognition.interimResults = true;
-
-        recognition.onresult = (e) => {
-            transcript = Array.from(e.results).map(r => r[0].transcript).join('');
-            transcriptBox.textContent = transcript;
-        };
-        recognition.onerror = (e) => {
-            if (e.error === 'not-allowed' || e.error === 'service-not-allowed')
-                alert('Microphone permission was denied.');
-        };
-        recognition.onend = () => {
-            setListening(false);
-            if (!transcript.trim()) return;
-
-            const parsed = parseVoice(transcript);
-            if (!parsed.items.length) {
-                transcriptBox.textContent = '⚠ Could not understand: ' + transcript;
-                return;
-            }
-            applyVoice(parsed);
-
-            const customer = voucherForm.querySelector('[name="customer"]');
-            if (!customer.value.trim()) {
-                customer.focus();
-                transcriptBox.textContent = '✓ ' + transcript + ' — enter customer name, then Generate';
-            } else {
-                voucherForm.requestSubmit();   // runs validation + your existing submit handler
-            }
-        };
-
-        recognition.start();
-        setListening(true);
-    });
-}
-
-document.getElementById('voucherForm').addEventListener('submit', function(e) {
-    e.preventDefault(); 
-    
-    const formData = new FormData(this);
-    
-    fetch('/generate', {
-        method: 'POST',
-        body: formData
-    })
-    .then(response => {
-        if (!response.ok) {
-            throw new Error('Server returned HTTP Error Status ' + response.status);
-        }
-        return response.json();
-    })
-    .then(data => {
-        if (data.success) {
-            document.getElementById('voucherPreviewImage').src = data.file_url;
-            document.getElementById('downloadButton').href = data.file_url;
-            
-            const modalEl = document.getElementById('previewModal');
-            const previewModal = new bootstrap.Modal(modalEl);
-            previewModal.show();
-        } else {
-            alert("Error: " + (data.error || "Could not generate voucher layout image."));
-        }
-    })
-    .catch(error => {
-        console.error('Error:', error);
-        alert("Server communication dropped. Please review your hosting application log streams.");
-    });
-});
-</script>
-
-</body>
-</html>
+                <input type="number" name="delivery" placeholder="0" class="form-control
