@@ -349,8 +349,14 @@
             <div class="mb-3">
                 <input type="text" name="customer" class="form-control form-control-lg"
                        placeholder="Customer / 客户姓名" required>
+            </div> 
+            <div class="voice-box mb-2">
+    <button type="button" id="micBtn" class="btn-mic">
+        <i class="bi bi-mic-fill" id="micIcon"></i>
+        <span id="micLabel">Tap to speak / 点击说话</span>
+    </button>
+    <div id="voiceTranscript" class="voice-transcript"></div>
             </div>
-
             <div class="section-title d-flex justify-content-between align-items-center">
                 <span>Order Details</span>
                 <button type="button" class="btn btn-add-item" onclick="addItemRow()">
