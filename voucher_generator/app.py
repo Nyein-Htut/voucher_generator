@@ -1,7 +1,7 @@
 from flask import Flask, render_template, request, jsonify, url_for, send_from_directory
 from PIL import Image, ImageDraw, ImageFont
 from datetime import datetime
-from zoneinfo import ZoneInfo  # <--- Added for timezone support
+from zoneinfo import ZoneInfo
 import os
 import uuid
 
@@ -11,6 +11,12 @@ GENERATED_FOLDER = "/tmp/generated"
 
 if not os.path.exists(GENERATED_FOLDER):
     os.makedirs(GENERATED_FOLDER)
+
+# KPay QR settings
+KPAY_PATH = "static/kpay.jpg"
+QR_MAX_W, QR_MAX_H = 230, 300   # QR is scaled to fit inside this box (keeps aspect ratio)
+QR_PAD = 14                     # white padding between QR and its rounded frame
+QR_GAP_ABOVE = 80               # space between grand total and the QR block
 
 
 @app.route('/')
@@ -22,38 +28,36 @@ def home():
 def generate():
     try:
         customer = request.form.get('customer', '').strip() or '-'
-        
+
         items = request.form.getlist('item[]')
         qtys = request.form.getlist('qty[]')
-        prices = request.form.getlist('price[]')  
+        prices = request.form.getlist('price[]')
         delivery = int(request.form['delivery'])
 
         invoice_rows = []
         subtotal = 0
-        
+
         for i in range(len(items)):
             qty_val = int(qtys[i])
             unit_price_val = int(prices[i])
-            
+
             row_total = qty_val * unit_price_val
             subtotal += row_total
-            
+
             invoice_rows.append((
-                items[i], 
-                str(qty_val), 
-                f"{unit_price_val:,} MMK", 
+                items[i],
+                str(qty_val),
+                f"{unit_price_val:,} MMK",
                 f"{row_total:,} MMK"
             ))
 
         invoice_rows.append(("车费 (Delivery)", "1", f"{delivery:,} MMK", f"{delivery:,} MMK"))
         total = subtotal + delivery
 
-        # ----------------------------------------------------
-        # SAFE LOGO ASPECT RATIO RESOLUTION ARCHITECTURE
-        # ----------------------------------------------------
-        logo_w, logo_h = 600, 150 
+        # ---------------- Logo ----------------
+        logo_w, logo_h = 600, 150
         logo_exists = False
-        
+
         if os.path.exists("static/logo.jpg"):
             try:
                 with Image.open("static/logo.jpg") as temp_logo:
@@ -61,37 +65,53 @@ def generate():
                     logo_h = int((600 / orig_w) * orig_h)
                     logo_exists = True
             except Exception as e:
-                print(f"Error reading logo image content stream: {e}")
+                print(f"Error reading logo image: {e}")
 
-        # Compute dynamic image canvas scaling rules sequentially
-        calculated_y = 100 + logo_h + 80  
-        calculated_y += (65 * 3) + 42 + 20 
-        calculated_y += 40 + 50            
-        calculated_y += 65 + 45            
-        calculated_y += len(invoice_rows) * 70 
-        calculated_y += 20 + 50 + 60 + 100 
+        # ---------------- KPay QR ----------------
+        kpay_img = None
+        if os.path.exists(KPAY_PATH):
+            try:
+                kpay_img = Image.open(KPAY_PATH).convert("RGB")
+                kpay_img.thumbnail((QR_MAX_W, QR_MAX_H), Image.Resampling.LANCZOS)
+            except Exception as e:
+                print(f"Error reading KPay image: {e}")
+                kpay_img = None
+
+        kpay_box_w = kpay_img.width + QR_PAD * 2 if kpay_img else 0
+        kpay_box_h = kpay_img.height + QR_PAD * 2 if kpay_img else 0
+
+        # ---------------- Canvas height ----------------
+        calculated_y = 100 + logo_h + 80
+        calculated_y += (65 * 3) + (42 * 2) + 20   # 3 single-line rows + 2-line address
+        calculated_y += 40 + 50
+        calculated_y += 65 + 45
+        calculated_y += len(invoice_rows) * 70
+        calculated_y += 20 + 50 + 60 + 100
+        if kpay_img:
+            # total text -> gap -> QR box -> bottom margin (replaces the plain 60px tail)
+            calculated_y += QR_GAP_ABOVE + kpay_box_h - 40
 
         canvas_width = 1200
-        canvas_height = calculated_y  
+        canvas_height = calculated_y
 
-        img = Image.new("RGB", (canvas_width, canvas_height), "white")  
+        img = Image.new("RGB", (canvas_width, canvas_height), "white")
         draw = ImageDraw.Draw(img)
 
         TEXT_COLOR = "#1C1B1A"
         MUTED_COLOR = "#6E6D6A"
-        BORDER_COLOR = "#E0DDD5"  
+        BORDER_COLOR = "#E0DDD5"
 
         font_path = "static/fonts/NotoSansSC-Regular.ttf"
-        
+
         if os.path.exists(font_path):
             font_sm = ImageFont.truetype(font_path, 26)
             font_reg = ImageFont.truetype(font_path, 28)
             font_med = ImageFont.truetype(font_path, 32)
-            font_lg = ImageFont.truetype(font_path, 38)  
+            font_lg = ImageFont.truetype(font_path, 38)
         else:
             font_sm = font_reg = font_med = font_lg = ImageFont.load_default()
 
-        # Framed Borders
+        # Framed borders
         draw.rectangle([40, 40, canvas_width - 40, canvas_height - 40], outline=BORDER_COLOR, width=1)
         draw.rectangle([50, 50, canvas_width - 50, canvas_height - 50], outline=BORDER_COLOR, width=2)
 
@@ -105,25 +125,23 @@ def generate():
 
         y = 100 + logo_h + 80
 
-        label_col_x = 120  
-        val_col_x = 420    
+        label_col_x = 120
+        val_col_x = 420
 
-        # Get current time in Myanmar timezone (Asia/Yangon)
         mm_time = datetime.now(ZoneInfo("Asia/Yangon"))
 
         meta_items = [
             ("TELEPHONE", "09684875920 / 09261244508"),
             ("ADDRESS", "F-20/ Shwe Sapal 2 Street/ FMI City/\nHlaing Thar Yar Township/ Yangon"),
-            ("DATE / TIME", mm_time.strftime("%d %B %Y — %H:%M:%S")), # <--- Updated
-            ("CLIENT", customer.upper())  
+            ("DATE / TIME", mm_time.strftime("%d %B %Y — %H:%M:%S")),
+            ("CLIENT", customer.upper())
         ]
 
         for label, val in meta_items:
             draw.text((label_col_x, y), label, fill=MUTED_COLOR, font=font_sm)
-            
+
             if "\n" in val:
-                lines = val.split("\n")
-                for line in lines:
+                for line in val.split("\n"):
                     draw.text((val_col_x, y), line, fill=TEXT_COLOR, font=font_reg)
                     y += 42
                 y += 20
@@ -137,13 +155,13 @@ def generate():
 
         col_item_x = 100
         col_unit_x = 550
-        col_price_x = 680   
-        col_total_x = 1100  
+        col_price_x = 680
+        col_total_x = 1100
 
         draw.text((col_item_x, y), "ITEM DESCRIPTION", fill=MUTED_COLOR, font=font_sm)
         draw.text((col_unit_x, y), "QTY", fill=MUTED_COLOR, font=font_sm)
         draw.text((col_price_x, y), "UNIT PRICE", fill=MUTED_COLOR, font=font_sm)
-        
+
         total_header_txt = "TOTAL AMOUNT"
         w_th = draw.textlength(total_header_txt, font=font_sm)
         draw.text((col_total_x - w_th, y), total_header_txt, fill=MUTED_COLOR, font=font_sm)
@@ -156,7 +174,7 @@ def generate():
             draw.text((col_item_x, y), r_item, fill=TEXT_COLOR, font=font_med)
             draw.text((col_unit_x, y), r_qty, fill=TEXT_COLOR, font=font_reg)
             draw.text((col_price_x, y), r_price, fill=TEXT_COLOR, font=font_reg)
-            
+
             w_tr = draw.textlength(r_total, font=font_reg)
             draw.text((col_total_x - w_tr, y), r_total, fill=TEXT_COLOR, font=font_reg)
             y += 70
@@ -166,10 +184,47 @@ def generate():
         y += 50
 
         draw.text((col_item_x, y), "总计(Total)", fill=TEXT_COLOR, font=font_lg)
-        
+
         grand_total_str = f"{total:,} MMK"
         w_gt = draw.textlength(grand_total_str, font=font_lg)
         draw.text((col_total_x - w_gt, y), grand_total_str, fill=TEXT_COLOR, font=font_lg)
+
+        # ---------------- KPay block (bottom-right) ----------------
+        if kpay_img:
+            box_x = col_total_x - kpay_box_w          # right edge lines up with the totals column
+            box_y = y + QR_GAP_ABOVE
+
+            # soft rounded frame around the QR
+            draw.rounded_rectangle(
+                [box_x, box_y, box_x + kpay_box_w, box_y + kpay_box_h],
+                radius=18, outline=BORDER_COLOR, width=2, fill="white"
+            )
+            img.paste(kpay_img, (box_x + QR_PAD, box_y + QR_PAD))
+
+            cn_text = "请扫描此二维码付款"
+            en_text = "Please scan this to make payment"
+
+            cn_bbox = draw.textbbox((0, 0), cn_text, font=font_med)
+            en_bbox = draw.textbbox((0, 0), en_text, font=font_sm)
+            cn_h = cn_bbox[3] - cn_bbox[1]
+            en_h = en_bbox[3] - en_bbox[1]
+            line_gap = 16
+
+            # text block sits to the left of the QR, right-aligned, vertically centred
+            text_right = box_x - 40
+            block_h = cn_h + line_gap + en_h
+            ty = box_y + (kpay_box_h - block_h) // 2
+
+            cn_w = draw.textlength(cn_text, font=font_med)
+            en_w = draw.textlength(en_text, font=font_sm)
+
+            draw.text((text_right - cn_w, ty - cn_bbox[1]), cn_text, fill=TEXT_COLOR, font=font_med)
+            draw.text((text_right - en_w, ty + cn_h + line_gap - en_bbox[1]), en_text,
+                      fill=MUTED_COLOR, font=font_sm)
+
+            # small accent line tying the text to the QR
+            accent_y = box_y + kpay_box_h // 2
+            draw.line((text_right + 12, accent_y, box_x - 12, accent_y), fill=BORDER_COLOR, width=2)
 
         filename = f"{uuid.uuid4()}.jpg"
         filepath = os.path.join(GENERATED_FOLDER, filename)
@@ -179,8 +234,9 @@ def generate():
         return jsonify({"success": True, "file_url": file_url})
 
     except Exception as server_error:
-        print(f"Critical execution block trace failure: {server_error}")
+        print(f"Voucher generation failed: {server_error}")
         return jsonify({"success": False, "error": str(server_error)}), 500
+
 
 @app.route('/generated/<filename>')
 def serve_generated(filename):
@@ -190,6 +246,7 @@ def serve_generated(filename):
 @app.route('/health')
 def health():
     return "OK", 200
-    
+
+
 if __name__ == '__main__':
     app.run(debug=True)
