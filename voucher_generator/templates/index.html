@@ -687,6 +687,120 @@ if (!SR) {
         }
     });
 }
+    // ---------- Voice entry (Chinese) ----------
+const voiceBtn = document.getElementById('voiceBtn');
+const voiceIcon = document.getElementById('voiceIcon');
+const voiceToast = document.getElementById('voiceToast');
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+let recognition = null;
+let listening = false;
+let finalText = '';
+let toastTimer = null;
+
+function showToast(msg, sticky = false) {
+    voiceToast.textContent = msg;
+    voiceToast.classList.add('show');
+    clearTimeout(toastTimer);
+    if (!sticky) toastTimer = setTimeout(() => voiceToast.classList.remove('show'), 3500);
+}
+
+function normalizeSpeech(text) {
+    const cn = ['零','一','二','三','四','五','六','七','八','九','十'];
+    return text
+        .replace(/(\d{1,2})\s*寸/g, (_, n) => (cn[+n] || n) + '寸')  // 6寸 -> 六寸
+        .replace(/(\d),(?=\d{3})/g, '$1')                            // 160,000 -> 160000
+        .replace(/(\d)\s+(?=\d)/g, '$1')                             // "160 000" -> 160000
+        .replace(/[，。,.、]/g, ' ');
+}
+
+function parseOrder(raw) {
+    const text = normalizeSpeech(raw);
+    const re = /([^\d]+?)\s*(\d{3,})/g;
+    const items = [];
+    let delivery = 0, m;
+    while ((m = re.exec(text)) !== null) {
+        const name = m[1].trim();
+        const price = parseInt(m[2], 10);
+        if (!name) continue;
+        if (/车费|运费|送货|配送|delivery/i.test(name)) delivery = price;
+        else items.push({ name, price });
+    }
+    return { items, delivery };
+}
+
+function applyOrder({ items, delivery }) {
+    const container = document.getElementById('items-container');
+    container.innerHTML = '';
+    items.forEach(it => addItemRow(it.name, 1, it.price));
+    if (!items.length) addItemRow();
+    document.querySelector('[name="delivery"]').value = delivery || 0;
+}
+
+function finishVoice() {
+    const { items, delivery } = parseOrder(finalText);
+    if (!items.length && !delivery) {
+        showToast("Didn't catch any items, try again / 没听清，请重试");
+        return;
+    }
+    applyOrder({ items, delivery });
+    const form = document.getElementById('voucherForm');
+    if (form.checkValidity()) {
+        showToast('Generating… / 正在生成…');
+        form.requestSubmit();
+    } else {
+        showToast('Type customer name, then Generate / 请输入客户姓名');
+        form.reportValidity();
+    }
+}
+
+if (!SR) {
+    voiceBtn.style.opacity = 0.4;
+    voiceBtn.addEventListener('click', () =>
+        showToast('Voice input not supported in this browser. Use Chrome or Safari.'));
+} else {
+    recognition = new SR();
+    recognition.lang = 'zh-CN';
+    recognition.continuous = true;
+    recognition.interimResults = true;
+
+    recognition.onresult = (e) => {
+        let interim = '';
+        finalText = '';
+        for (let i = 0; i < e.results.length; i++) {
+            const t = e.results[i][0].transcript;
+            if (e.results[i].isFinal) finalText += t; else interim += t;
+        }
+        showToast(finalText + interim, true);
+    };
+    recognition.onerror = (e) => {
+        listening = false;
+        voiceBtn.classList.remove('recording');
+        voiceIcon.className = 'bi bi-mic-fill';
+        showToast('Mic error: ' + e.error);
+    };
+    recognition.onend = () => {
+        const wasListening = listening;
+        listening = false;
+        voiceBtn.classList.remove('recording');
+        voiceIcon.className = 'bi bi-mic-fill';
+        if (wasListening || finalText) finishVoice();
+    };
+
+    voiceBtn.addEventListener('click', () => {
+        if (!listening) {
+            finalText = '';
+            listening = true;
+            voiceBtn.classList.add('recording');
+            voiceIcon.className = 'bi bi-stop-fill';
+            showToast('Listening… tap again to stop / 请说话…', true);
+            recognition.start();
+        } else {
+            listening = false;  // marks a manual stop
+            recognition.stop();
+        }
+    });
+}
 </script>
 
 </body>
