@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -7,8 +8,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.7/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+
     <style>
-        /* CSS Variables for Dynamic Theme Switching */
         body[data-theme="light"] {
             --bg-gradient: radial-gradient(circle at top, #fcfbfa 0%, #f3efe9 100%);
             --text-main: #4a3e3d;
@@ -119,7 +120,6 @@
             position: relative;
         }
 
-        /* Premium Theme Toggle Button */
         .theme-toggle-btn {
             position: absolute;
             top: 24px;
@@ -139,6 +139,7 @@
             transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
             z-index: 1000;
         }
+
         .theme-toggle-btn:hover {
             transform: scale(1.08) rotate(15deg);
             box-shadow: 0 6px 16px rgba(0,0,0,0.1);
@@ -159,9 +160,8 @@
             font-size: 1.6rem;
             transition: transform 0.3s ease, color 0.5s ease;
         }
-        .brand-header:hover {
-            transform: scale(1.02);
-        }
+
+        .brand-header:hover { transform: scale(1.02); }
 
         .sub-text {
             font-size: 0.75rem;
@@ -200,9 +200,8 @@
             background-color: var(--input-bg);
             transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.5s ease;
         }
-        .form-control::placeholder {
-            color: var(--input-placeholder);
-        }
+
+        .form-control::placeholder { color: var(--input-placeholder); }
 
         .form-control:focus {
             background-color: var(--input-focus-bg);
@@ -240,6 +239,7 @@
             letter-spacing: 0.5px;
             transition: all 0.3s ease, background 0.5s ease, border 0.5s ease, color 0.5s ease;
         }
+
         .total-box:hover {
             background: var(--total-hover-bg);
             border-color: var(--input-focus-border);
@@ -266,9 +266,7 @@
             box-shadow: var(--btn-premium-hover-shadow), 0 0 14px var(--btn-premium-glow);
         }
 
-        .btn-premium:active {
-            transform: translateY(0);
-        }
+        .btn-premium:active { transform: translateY(0); }
 
         .btn-add-item {
             font-weight: 600;
@@ -308,9 +306,8 @@
             box-shadow: var(--preview-shadow);
             transition: transform 0.5s cubic-bezier(0.16, 1, 0.3, 1);
         }
-        .preview-img:hover {
-            transform: scale(1.015);
-        }
+
+        .preview-img:hover { transform: scale(1.015); }
 
         .modal-content {
             background: var(--modal-bg);
@@ -318,19 +315,16 @@
             color: var(--modal-text);
             transition: background 0.5s ease, color 0.5s ease;
         }
-        .modal-body {
-            background: var(--modal-body-bg) !important;
-        }
+
+        .modal-body { background: var(--modal-body-bg) !important; }
 
         .modal-body .text-muted {
             color: var(--modal-muted-text) !important;
             transition: background 0.5s ease;
         }
-        .btn-close {
-            filter: var(--close-filter);
-        }
 
-        /* ---------- Floating voice button (bottom-right) ---------- */
+        .btn-close { filter: var(--close-filter); }
+
         .voice-fab {
             position: fixed;
             right: 24px;
@@ -350,21 +344,25 @@
             transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
             z-index: 1000;
         }
+
         .voice-fab:hover {
             transform: scale(1.08);
             color: #ebdccf;
             border-color: rgba(222, 195, 174, 0.6);
         }
+
         .voice-fab.recording {
             background: #e5484d;
             color: #fff;
             animation: micPulse 1.4s infinite;
         }
+
         @keyframes micPulse {
-            0%   { box-shadow: 0 0 0 0 rgba(229,72,77,0.55); }
-            70%  { box-shadow: 0 0 0 18px rgba(229,72,77,0); }
+            0% { box-shadow: 0 0 0 0 rgba(229,72,77,0.55); }
+            70% { box-shadow: 0 0 0 18px rgba(229,72,77,0); }
             100% { box-shadow: 0 0 0 0 rgba(229,72,77,0); }
         }
+
         .voice-toast {
             position: fixed;
             right: 24px;
@@ -384,9 +382,20 @@
             transition: all 0.25s ease;
             z-index: 1000;
         }
-        .voice-toast.show { opacity: 1; transform: translateY(0); }
+
+        .voice-toast.show {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .share-help {
+            max-width: 450px;
+            margin: 14px auto 0;
+            line-height: 1.5;
+        }
     </style>
 </head>
+
 <body>
 
 <button type="button" class="theme-toggle-btn" id="themeToggle" title="Toggle Light/Dark Mode">
@@ -396,17 +405,21 @@
 <button type="button" class="voice-fab" id="voiceBtn" title="Voice entry / 语音输入">
     <i class="bi bi-mic-fill" id="voiceIcon"></i>
 </button>
+
 <div class="voice-toast" id="voiceToast"></div>
 
 <div class="container d-flex justify-content-center align-items-center py-5">
     <div class="card p-4 p-md-5 voucher-card" style="max-width: 600px; width: 100%;">
+
         <div class="text-center mb-4">
             <h3 class="brand-header m-0">MEMORY CAKE</h3>
             <div class="sub-text mt-2">Voucher Generator / 订单生成系统</div>
         </div>
 
         <form id="voucherForm">
+
             <div class="section-title">Customer Info</div>
+
             <div class="mb-3">
                 <input type="text" name="customer" class="form-control form-control-lg"
                        placeholder="Customer / 客户姓名">
@@ -422,16 +435,20 @@
             <div id="items-container">
                 <div class="item-row">
                     <div class="mb-3">
-                        <input type="text" name="item[]" class="form-control" placeholder="Item Name / 商品名称" required>
+                        <input type="text" name="item[]" class="form-control"
+                               placeholder="Item Name / 商品名称" required>
                     </div>
+
                     <div class="row g-3">
                         <div class="col-6">
                             <label class="form-label-custom">Quantity / 数量</label>
                             <input type="number" name="qty[]" value="1" class="form-control" required>
                         </div>
+
                         <div class="col-6">
                             <label class="form-label-custom">Price (MMK)</label>
-                            <input type="number" name="price[]" class="form-control" placeholder="0" required>
+                            <input type="number" name="price[]" class="form-control"
+                                   placeholder="0" required>
                         </div>
                     </div>
                 </div>
@@ -443,53 +460,76 @@
             </div>
 
             <div class="total-box mb-4">
-                <i class="bi bi-clock-history me-2"></i>Estimated Total: Auto Calculated in JPG
+                <i class="bi bi-clock-history me-2"></i>
+                Estimated Total: Auto Calculated in JPG
             </div>
 
             <button type="submit" class="btn btn-premium w-100">
                 Generate Voucher JPG
             </button>
+
         </form>
     </div>
 </div>
 
+<!-- Voucher Preview Modal -->
 <div class="modal fade" id="previewModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-lg">
         <div class="modal-content rounded-4 overflow-hidden shadow-lg">
+
             <div class="modal-header border-0 pt-4 px-4">
                 <h5 class="modal-title fw-bold">Voucher Preview / 凭证预览</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"
+                        aria-label="Close"></button>
             </div>
+
             <div class="modal-body text-center p-4">
-                <p class="text-muted small mb-3">You can take a screenshot or use the download button below.</p>
-                <img id="voucherPreviewImage" src="" alt="Voucher Preview" class="preview-img mb-4">
+
+                <p class="text-muted small mb-3">
+                    Save your voucher image to your device.
+                </p>
+
+                <img id="voucherPreviewImage" src="" alt="Voucher Preview"
+                     class="preview-img mb-4">
+
                 <div class="d-flex flex-column flex-sm-row justify-content-center gap-2">
-    <button type="button" id="shareButton" class="btn btn-premium px-4 py-2">
-        <i class="bi bi-share me-2"></i> Save to Photos
-    </button>
 
-    <a id="downloadButton" href="#" download="Memory-Cake-Voucher.jpg"
-       class="btn btn-outline-secondary px-4 py-2">
-        <i class="bi bi-download me-2"></i> Download JPG
-    </a>
-</div>
+                    <button type="button" id="shareButton"
+                            class="btn btn-premium px-4 py-2" disabled>
+                        <i class="bi bi-share me-2"></i>
+                        Save to Photos
+                    </button>
 
-<p class="small text-muted mt-3 mb-0">
-    iPhone: Tap Save to Photos, then select Save Image in the sharing menu.
-</p>
+                    <a id="downloadButton" href="#" download="Memory-Cake-Voucher.jpg"
+                       class="btn btn-outline-secondary px-4 py-2">
+                        <i class="bi bi-download me-2"></i>
+                        Download JPG
+                    </a>
+
+                </div>
+
+                <p class="small text-muted share-help mb-0" id="shareHelp">
+                    iPhone: Tap Save to Photos, then choose Save Image in the sharing menu.
+                </p>
+
             </div>
         </div>
     </div>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.7/dist/js/bootstrap.bundle.min.js"></script>
+
 <script>
-// ---------- Theme toggle ----------
+// ======================================================
+// THEME TOGGLE
+// ======================================================
+
 const themeToggle = document.getElementById('themeToggle');
 const themeIcon = document.getElementById('themeIcon');
 
 themeToggle.addEventListener('click', () => {
     const currentTheme = document.body.getAttribute('data-theme') || 'dark';
+
     if (currentTheme === 'light') {
         document.body.setAttribute('data-theme', 'dark');
         themeIcon.className = 'bi bi-sun-fill';
@@ -499,83 +539,228 @@ themeToggle.addEventListener('click', () => {
     }
 });
 
-// ---------- Item rows ----------
+
+// ======================================================
+// ITEM ROWS
+// ======================================================
+
 function addItemRow(name = '', qty = 1, price = '') {
     const container = document.getElementById('items-container');
     const newRow = document.createElement('div');
+
     newRow.className = 'item-row';
+
     newRow.innerHTML = `
         <div class="d-flex justify-content-between align-items-center mb-3">
-            <input type="text" name="item[]" class="form-control me-2" placeholder="Item Name / 商品名称" required>
-            <button type="button" class="btn-delete" onclick="this.closest('.item-row').remove()">
+            <input type="text" name="item[]" class="form-control me-2"
+                   placeholder="Item Name / 商品名称" required>
+
+            <button type="button" class="btn-delete"
+                    onclick="this.closest('.item-row').remove()">
                 <i class="bi bi-trash3-fill fs-5"></i>
             </button>
         </div>
+
         <div class="row g-3">
             <div class="col-6">
                 <label class="form-label-custom">Quantity / 数量</label>
-                <input type="number" name="qty[]" value="1" class="form-control" required>
+                <input type="number" name="qty[]" value="1"
+                       class="form-control" required>
             </div>
+
             <div class="col-6">
                 <label class="form-label-custom">Price (MMK)</label>
-                <input type="number" name="price[]" class="form-control" placeholder="0" required>
+                <input type="number" name="price[]" class="form-control"
+                       placeholder="0" required>
             </div>
         </div>
     `;
+
     newRow.querySelector('[name="item[]"]').value = name;
     newRow.querySelector('[name="qty[]"]').value = qty;
     newRow.querySelector('[name="price[]"]').value = price;
+
     container.appendChild(newRow);
     return newRow;
 }
 
-// ---------- Generate voucher ----------
+
+// ======================================================
+// GENERATE VOUCHER
+// ======================================================
+
 const voucherForm = document.getElementById('voucherForm');
 const previewModal = new bootstrap.Modal(document.getElementById('previewModal'));
-let generating = false;
 
-// Works on older Safari too (no requestSubmit there)
+const previewImage = document.getElementById('voucherPreviewImage');
+const downloadButton = document.getElementById('downloadButton');
+const shareButton = document.getElementById('shareButton');
+const shareHelp = document.getElementById('shareHelp');
+
+let generating = false;
+let currentVoucherFile = null;
+let currentVoucherObjectURL = null;
+
 function submitVoucher() {
-    if (voucherForm.requestSubmit) voucherForm.requestSubmit();
-    else voucherForm.dispatchEvent(new Event('submit', { cancelable: true, bubbles: true }));
+    if (voucherForm.requestSubmit) {
+        voucherForm.requestSubmit();
+    } else {
+        voucherForm.dispatchEvent(
+            new Event('submit', { cancelable: true, bubbles: true })
+        );
+    }
 }
 
-voucherForm.addEventListener('submit', function (e) {
+voucherForm.addEventListener('submit', async function (e) {
     e.preventDefault();
+
     if (generating) return;
     generating = true;
 
     const btn = this.querySelector('button[type="submit"]');
     const originalHTML = btn.innerHTML;
-    btn.disabled = true;
-    btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Generating…';
 
-    fetch('/generate', { method: 'POST', body: new FormData(this) })
-        .then(res => {
-            if (!res.ok) throw new Error('Server returned HTTP Error Status ' + res.status);
-            return res.json();
-        })
-        .then(data => {
-            if (!data.success) throw new Error(data.error || 'Could not generate voucher layout image.');
-            document.getElementById('voucherPreviewImage').src = data.file_url;
-            document.getElementById('downloadButton').href = data.file_url;
-            previewModal.show();
-        })
-        .catch(err => {
-            console.error('Error:', err);
-            alert('Error: ' + err.message);
-        })
-        .finally(() => {
-            generating = false;
-            btn.disabled = false;
-            btn.innerHTML = originalHTML;
+    btn.disabled = true;
+    btn.innerHTML =
+        '<span class="spinner-border spinner-border-sm me-2"></span>Generating…';
+
+    shareButton.disabled = true;
+    currentVoucherFile = null;
+
+    try {
+        // Generate voucher on the server
+        const response = await fetch('/generate', {
+            method: 'POST',
+            body: new FormData(this)
         });
+
+        if (!response.ok) {
+            throw new Error('Server returned HTTP Error Status ' + response.status);
+        }
+
+        const data = await response.json();
+
+        if (!data.success || !data.file_url) {
+            throw new Error(data.error || 'Could not generate voucher.');
+        }
+
+        // Fetch the actual JPG before opening the preview.
+        // This means the image is ready when the user taps Share.
+        const imageResponse = await fetch(data.file_url);
+
+        if (!imageResponse.ok) {
+            throw new Error('Could not load the generated voucher image.');
+        }
+
+        const blob = await imageResponse.blob();
+
+        currentVoucherFile = new File(
+            [blob],
+            'Memory-Cake-Voucher.jpg',
+            { type: 'image/jpeg' }
+        );
+
+        // Create a local preview/download URL
+        if (currentVoucherObjectURL) {
+            URL.revokeObjectURL(currentVoucherObjectURL);
+        }
+
+        currentVoucherObjectURL = URL.createObjectURL(blob);
+
+        previewImage.src = currentVoucherObjectURL;
+        downloadButton.href = currentVoucherObjectURL;
+
+        shareButton.disabled = false;
+
+        shareHelp.textContent =
+            'iPhone: Tap Save to Photos, then choose Save Image in the sharing menu.';
+
+        // Show preview only after image is ready
+        previewModal.show();
+
+    } catch (err) {
+        console.error('Voucher generation error:', err);
+        alert('Error: ' + err.message);
+
+    } finally {
+        generating = false;
+        btn.disabled = false;
+        btn.innerHTML = originalHTML;
+    }
 });
 
-// ---------- Voice entry (Chinese) ----------
+
+// ======================================================
+// SAVE TO PHOTOS / NATIVE SHARE
+// ======================================================
+
+shareButton.addEventListener('click', function () {
+
+    if (!currentVoucherFile) {
+        alert('Please generate a voucher first.');
+        return;
+    }
+
+    // Check whether the browser supports secure file sharing.
+    const canShareFiles =
+        window.isSecureContext &&
+        navigator.share &&
+        navigator.canShare &&
+        navigator.canShare({ files: [currentVoucherFile] });
+
+    if (canShareFiles) {
+
+        // IMPORTANT:
+        // Call navigator.share immediately inside the click handler.
+        // Do not await another fetch before this call.
+        navigator.share({
+            files: [currentVoucherFile],
+            title: 'Memory Cake Voucher',
+            text: 'Memory Cake Voucher'
+        }).catch(error => {
+
+            // User closing the share sheet is normal.
+            if (error.name === 'AbortError') return;
+
+            console.error('Sharing error:', error);
+
+            shareHelp.textContent =
+                'Sharing was unavailable. Use Download JPG or open the image and save it manually.';
+
+            alert('Unable to open the sharing menu: ' + error.message);
+        });
+
+        return;
+    }
+
+    // Fallback for browsers without native file sharing.
+    // Open the image in a new tab so it can be saved manually.
+    const fallbackLink = document.createElement('a');
+
+    fallbackLink.href = currentVoucherObjectURL;
+    fallbackLink.target = '_blank';
+    fallbackLink.rel = 'noopener';
+    fallbackLink.click();
+
+    shareHelp.textContent =
+        'Sharing is not supported by this browser. Open the image, then press and hold it to save it to Photos on iPhone.';
+
+    alert(
+        'Your browser does not support direct photo sharing. ' +
+        'The voucher image has been opened. Press and hold the image ' +
+        'and select Save to Photos.'
+    );
+});
+
+
+// ======================================================
+// VOICE ENTRY (CHINESE)
+// ======================================================
+
 const voiceBtn = document.getElementById('voiceBtn');
 const voiceIcon = document.getElementById('voiceIcon');
 const voiceToast = document.getElementById('voiceToast');
+
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 
 let recognition = null;
@@ -586,49 +771,75 @@ let toastTimer = null;
 function showToast(msg, sticky = false) {
     voiceToast.textContent = msg;
     voiceToast.classList.add('show');
+
     clearTimeout(toastTimer);
-    if (!sticky) toastTimer = setTimeout(() => voiceToast.classList.remove('show'), 3500);
+
+    if (!sticky) {
+        toastTimer = setTimeout(
+            () => voiceToast.classList.remove('show'),
+            3500
+        );
+    }
 }
 
 function normalizeSpeech(text) {
     const cn = ['零','一','二','三','四','五','六','七','八','九','十'];
+
     return text
-        .replace(/(\d{1,2})\s*寸/g, (_, n) => (cn[+n] || n) + '寸')  // 6寸 -> 六寸
-        .replace(/(\d),(?=\d{3})/g, '$1')                            // 160,000 -> 160000
-        .replace(/(\d)\s+(?=\d)/g, '$1')                             // "160 000" -> 160000
+        .replace(/(\d{1,2})\s*寸/g, (_, n) => (cn[+n] || n) + '寸')
+        .replace(/(\d),(?=\d{3})/g, '$1')
+        .replace(/(\d)\s+(?=\d)/g, '$1')
         .replace(/[，。,.、]/g, ' ');
 }
 
 function parseOrder(raw) {
     const text = normalizeSpeech(raw);
     const re = /([^\d]+?)\s*(\d{3,})/g;
+
     const items = [];
-    let delivery = 0, m;
+    let delivery = 0;
+    let m;
+
     while ((m = re.exec(text)) !== null) {
         const name = m[1].trim();
         const price = parseInt(m[2], 10);
+
         if (!name) continue;
-        if (/车费|运费|送货|配送|delivery/i.test(name)) delivery = price;
-        else items.push({ name, price });
+
+        if (/车费|运费|送货|配送|delivery/i.test(name)) {
+            delivery = price;
+        } else {
+            items.push({ name, price });
+        }
     }
+
     return { items, delivery };
 }
 
 function applyOrder({ items, delivery }) {
     const container = document.getElementById('items-container');
+
     container.innerHTML = '';
+
     items.forEach(it => addItemRow(it.name, 1, it.price));
-    if (!items.length) addItemRow();
+
+    if (!items.length) {
+        addItemRow();
+    }
+
     document.querySelector('[name="delivery"]').value = delivery || 0;
 }
 
 function finishVoice() {
     const { items, delivery } = parseOrder(finalText);
+
     if (!items.length && !delivery) {
         showToast("Didn't catch any items, try again / 没听清，请重试");
         return;
     }
+
     applyOrder({ items, delivery });
+
     if (voucherForm.checkValidity()) {
         showToast('Generating… / 正在生成…');
         submitVoucher();
@@ -639,10 +850,15 @@ function finishVoice() {
 }
 
 if (!SR) {
+
     voiceBtn.style.opacity = 0.4;
+
     voiceBtn.addEventListener('click', () =>
-        showToast('Voice input not supported in this browser. Use Chrome or Safari.'));
+        showToast('Voice input not supported in this browser. Use Chrome or Safari.')
+    );
+
 } else {
+
     recognition = new SR();
     recognition.lang = 'zh-CN';
     recognition.continuous = true;
@@ -651,36 +867,56 @@ if (!SR) {
     recognition.onresult = (e) => {
         let interim = '';
         finalText = '';
+
         for (let i = 0; i < e.results.length; i++) {
             const t = e.results[i][0].transcript;
-            if (e.results[i].isFinal) finalText += t; else interim += t;
+
+            if (e.results[i].isFinal) {
+                finalText += t;
+            } else {
+                interim += t;
+            }
         }
+
         showToast(finalText + interim, true);
     };
+
     recognition.onerror = (e) => {
         listening = false;
         voiceBtn.classList.remove('recording');
         voiceIcon.className = 'bi bi-mic-fill';
         showToast('Mic error: ' + e.error);
     };
+
     recognition.onend = () => {
         const wasListening = listening;
+
         listening = false;
         voiceBtn.classList.remove('recording');
         voiceIcon.className = 'bi bi-mic-fill';
-        if (wasListening || finalText) finishVoice();
+
+        if (wasListening || finalText) {
+            finishVoice();
+        }
     };
 
     voiceBtn.addEventListener('click', () => {
+
         if (!listening) {
+
             finalText = '';
             listening = true;
+
             voiceBtn.classList.add('recording');
             voiceIcon.className = 'bi bi-stop-fill';
+
             showToast('Listening… tap again to stop / 请说话…', true);
+
             recognition.start();
+
         } else {
-            listening = false;  // marks a manual stop
+
+            listening = false;
             recognition.stop();
         }
     });
