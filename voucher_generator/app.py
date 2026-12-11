@@ -391,8 +391,8 @@ def generate():
             )
 
             # ---------------- Payment instructions ----------------
-            cn_text = "请扫描此二维码付款"
-            en_text = "Please scan this to make payment"
+            cn_text = "请扫描此 KPay 二维码完成付款"
+            en_text = "Please scan this KPay QR code to make payment."
 
             cn_bbox = draw.textbbox(
                 (0, 0),
