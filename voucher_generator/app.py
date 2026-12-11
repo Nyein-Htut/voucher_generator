@@ -14,9 +14,12 @@ if not os.path.exists(GENERATED_FOLDER):
 
 # KPay QR settings
 KPAY_PATH = "static/kpay.jpg"
-QR_MAX_W, QR_MAX_H = 230, 300   # QR is scaled to fit inside this box (keeps aspect ratio)
-QR_PAD = 14                     # white padding between QR and its rounded frame
-QR_GAP_ABOVE = 80               # space between grand total and the QR block
+QR_MAX_W, QR_MAX_H = 340, 420   # QR is scaled to fit inside this box (keeps aspect ratio)
+QR_PAD = 16                     # white padding between QR and its rounded frame
+KPAY_DIVIDER_GAP = 90           # grand total -> thin divider line
+KPAY_TOP_GAP = 60               # divider -> top of the KPay block
+KPAY_BOTTOM_GAP = 130           # bottom of the KPay block -> bottom edge of the canvas
+KPAY_TEXT_GAP = 48              # space between the text and the QR frame
 
 
 @app.route('/')
@@ -88,8 +91,8 @@ def generate():
         calculated_y += len(invoice_rows) * 70
         calculated_y += 20 + 50 + 60 + 100
         if kpay_img:
-            # total text -> gap -> QR box -> bottom margin (replaces the plain 60px tail)
-            calculated_y += QR_GAP_ABOVE + kpay_box_h - 40
+            # replaces the plain 160px tail after the total line with: divider, QR block, bottom margin
+            calculated_y += KPAY_DIVIDER_GAP + KPAY_TOP_GAP + kpay_box_h + KPAY_BOTTOM_GAP - 160
 
         canvas_width = 1200
         canvas_height = calculated_y
@@ -189,17 +192,10 @@ def generate():
         w_gt = draw.textlength(grand_total_str, font=font_lg)
         draw.text((col_total_x - w_gt, y), grand_total_str, fill=TEXT_COLOR, font=font_lg)
 
-        # ---------------- KPay block (bottom-right) ----------------
+        # ---------------- KPay block (centred: text + QR) ----------------
         if kpay_img:
-            box_x = col_total_x - kpay_box_w          # right edge lines up with the totals column
-            box_y = y + QR_GAP_ABOVE
-
-            # soft rounded frame around the QR
-            draw.rounded_rectangle(
-                [box_x, box_y, box_x + kpay_box_w, box_y + kpay_box_h],
-                radius=18, outline=BORDER_COLOR, width=2, fill="white"
-            )
-            img.paste(kpay_img, (box_x + QR_PAD, box_y + QR_PAD))
+            divider_y = y + KPAY_DIVIDER_GAP
+            draw.line((100, divider_y, canvas_width - 100, divider_y), fill=BORDER_COLOR, width=1)
 
             cn_text = "请扫描此二维码付款"
             en_text = "Please scan this to make payment"
@@ -208,23 +204,31 @@ def generate():
             en_bbox = draw.textbbox((0, 0), en_text, font=font_sm)
             cn_h = cn_bbox[3] - cn_bbox[1]
             en_h = en_bbox[3] - en_bbox[1]
-            line_gap = 16
-
-            # text block sits to the left of the QR, right-aligned, vertically centred
-            text_right = box_x - 40
-            block_h = cn_h + line_gap + en_h
-            ty = box_y + (kpay_box_h - block_h) // 2
-
             cn_w = draw.textlength(cn_text, font=font_med)
             en_w = draw.textlength(en_text, font=font_sm)
+            text_w = max(cn_w, en_w)
+            line_gap = 16
 
-            draw.text((text_right - cn_w, ty - cn_bbox[1]), cn_text, fill=TEXT_COLOR, font=font_med)
-            draw.text((text_right - en_w, ty + cn_h + line_gap - en_bbox[1]), en_text,
+            # centre the whole group (text + gap + QR frame) on the canvas
+            group_w = text_w + KPAY_TEXT_GAP + kpay_box_w
+            group_x = int((canvas_width - group_w) / 2)
+            text_left = group_x
+            box_x = int(group_x + text_w + KPAY_TEXT_GAP)
+            box_y = divider_y + KPAY_TOP_GAP
+
+            # rounded frame + QR
+            draw.rounded_rectangle(
+                [box_x, box_y, box_x + kpay_box_w, box_y + kpay_box_h],
+                radius=20, outline=BORDER_COLOR, width=2, fill="white"
+            )
+            img.paste(kpay_img, (box_x + QR_PAD, box_y + QR_PAD))
+
+            # text block: left-aligned, vertically centred on the QR
+            block_h = cn_h + line_gap + en_h
+            ty = box_y + (kpay_box_h - block_h) // 2
+            draw.text((text_left, ty - cn_bbox[1]), cn_text, fill=TEXT_COLOR, font=font_med)
+            draw.text((text_left, ty + cn_h + line_gap - en_bbox[1]), en_text,
                       fill=MUTED_COLOR, font=font_sm)
-
-            # small accent line tying the text to the QR
-            accent_y = box_y + kpay_box_h // 2
-            draw.line((text_right + 12, accent_y, box_x - 12, accent_y), fill=BORDER_COLOR, width=2)
 
         filename = f"{uuid.uuid4()}.jpg"
         filepath = os.path.join(GENERATED_FOLDER, filename)
