@@ -360,6 +360,57 @@
             margin-top: 8px; min-height: 1.2em;
             font-size: 0.85rem; color: var(--sub-text-color);
         }
+                /* Floating voice button (bottom-right, mirrors theme toggle) */
+        .voice-fab {
+            position: fixed;
+            right: 24px;
+            bottom: 24px;
+            width: 56px;
+            height: 56px;
+            border-radius: 50%;
+            border: 1px solid var(--card-border);
+            background: var(--btn-premium-bg);
+            color: var(--btn-premium-text);
+            font-size: 1.4rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            box-shadow: 0 6px 18px rgba(0,0,0,0.25);
+            transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+            z-index: 1000;
+        }
+        .voice-fab:hover { transform: scale(1.08); }
+        .voice-fab.recording {
+            background: #e5484d;
+            color: #fff;
+            animation: micPulse 1.4s infinite;
+        }
+        @keyframes micPulse {
+            0%   { box-shadow: 0 0 0 0 rgba(229,72,77,0.55); }
+            70%  { box-shadow: 0 0 0 18px rgba(229,72,77,0); }
+            100% { box-shadow: 0 0 0 0 rgba(229,72,77,0); }
+        }
+        .voice-toast {
+            position: fixed;
+            right: 24px;
+            bottom: 92px;
+            max-width: min(320px, calc(100vw - 48px));
+            padding: 10px 14px;
+            border-radius: 14px;
+            background: var(--card-bg);
+            color: var(--text-main);
+            border: 1px solid var(--card-border);
+            box-shadow: var(--preview-shadow);
+            font-size: 0.85rem;
+            line-height: 1.4;
+            opacity: 0;
+            transform: translateY(8px);
+            pointer-events: none;
+            transition: all 0.25s ease;
+            z-index: 1000;
+        }
+        .voice-toast.show { opacity: 1; transform: translateY(0); }
     </style>
 </head>
 <body>
@@ -368,6 +419,11 @@
     <i class="bi bi-sun-fill" id="themeIcon"></i>
 </button>
 
+<button type="button" class="voice-fab" id="voiceBtn" title="Voice entry / 语音输入">
+    <i class="bi bi-mic-fill" id="voiceIcon"></i>
+</button>
+<div class="voice-toast" id="voiceToast"></div>
+    
 <div class="container d-flex justify-content-center align-items-center py-5">
     <div class="card p-4 p-md-5 voucher-card" style="max-width: 600px; width: 100%;">
         <div class="text-center mb-4">
@@ -494,34 +550,35 @@ function createRow(name = '', price = '', removable = true) {
     document.getElementById('items-container').appendChild(row);
 }
 
-function addItemRow() { createRow('', '', true); }
-
-// ---------- Voice parsing ----------
-// "六寸蛋糕160,000花束138,000车费20,000" -> items + delivery
-function parseVoice(raw) {
-    const text = raw
-        .replace(/(\d)[,，]\s*(?=\d)/g, '$1')      // 160,000 -> 160000
-        .replace(/(\d)\s+(?=\d)/g, '$1')           // 160 000 -> 160000
-        .replace(/[，。,.！!？?、]/g, ' ');
-
-    const re = /([^\d]+?)(\d+)\s*(万|千)?/g;
-    const items = [];
-    let delivery = 0, m;
-
-    while ((m = re.exec(text)) !== null) {
-        let name = m[1]
-            .replace(/^\s*(?:元|块钱|块|钱|缅币|MMK)/i, '')   // unit left over from previous number
-            .replace(/^(?:[\s和跟]|还有)+/, '')
-            .trim();
-        const amount = parseInt(m[2], 10) * (m[3] === '万' ? 10000 : m[3] === '千' ? 1000 : 1);
-        if (!name) continue;
-
-        if (/车费|运费|送货|配送|delivery/i.test(name)) delivery += amount;
-        else items.push({ name, price: amount });
-    }
-    return { items, delivery };
+function addItemRow(name = '', qty = 1, price = '') {
+    const container = document.getElementById('items-container');
+    const newRow = document.createElement('div');
+    newRow.className = 'item-row';
+    newRow.innerHTML = `
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <input type="text" name="item[]" class="form-control me-2" placeholder="Item Name / 商品名称" required>
+            <button type="button" class="btn-delete" onclick="this.closest('.item-row').remove()">
+                <i class="bi bi-trash3-fill fs-5"></i>
+            </button>
+        </div>
+        <div class="row g-3">
+            <div class="col-6">
+                <label class="form-label-custom">Quantity / 数量</label>
+                <input type="number" name="qty[]" value="1" class="form-control" required>
+            </div>
+            <div class="col-6">
+                <label class="form-label-custom">Price (MMK)</label>
+                <input type="number" name="price[]" class="form-control" placeholder="0" required>
+            </div>
+        </div>
+    `;
+    newRow.querySelector('[name="item[]"]').value = name;
+    newRow.querySelector('[name="qty[]"]').value = qty;
+    newRow.querySelector('[name="price[]"]').value = price;
+    container.appendChild(newRow);
+    return newRow;
 }
-
+    
 function applyVoice({ items, delivery }) {
     document.getElementById('items-container').innerHTML = '';
     items.forEach((it, i) => createRow(it.name, it.price, i > 0));
