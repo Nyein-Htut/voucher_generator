@@ -12,14 +12,11 @@ GENERATED_FOLDER = "/tmp/generated"
 if not os.path.exists(GENERATED_FOLDER):
     os.makedirs(GENERATED_FOLDER)
 
-# KPay QR settings
+# ---------------- KPay QR settings ----------------
 KPAY_PATH = "static/kpay.jpg"
-QR_MAX_W, QR_MAX_H = 340, 420   # QR is scaled to fit inside this box (keeps aspect ratio)
-QR_PAD = 16                     # white padding between QR and its rounded frame
-KPAY_DIVIDER_GAP = 90           # grand total -> thin divider line
-KPAY_TOP_GAP = 60               # divider -> top of the KPay block
-KPAY_BOTTOM_GAP = 130           # bottom of the KPay block -> bottom edge of the canvas
-KPAY_TEXT_GAP = 48              # space between the text and the QR frame
+QR_MAX_W, QR_MAX_H = 340, 340
+QR_PAD = 14
+QR_GAP_ABOVE = 80
 
 
 @app.route('/')
@@ -54,7 +51,11 @@ def generate():
                 f"{row_total:,} MMK"
             ))
 
-        invoice_rows.append(("车费 (Delivery)", "1", f"{delivery:,} MMK", f"{delivery:,} MMK"))
+        invoice_rows.append(
+            ("车费 (Delivery)", "1",
+             f"{delivery:,} MMK", f"{delivery:,} MMK")
+        )
+
         total = subtotal + delivery
 
         # ---------------- Logo ----------------
@@ -72,32 +73,45 @@ def generate():
 
         # ---------------- KPay QR ----------------
         kpay_img = None
+
         if os.path.exists(KPAY_PATH):
             try:
                 kpay_img = Image.open(KPAY_PATH).convert("RGB")
-                kpay_img.thumbnail((QR_MAX_W, QR_MAX_H), Image.Resampling.LANCZOS)
+                kpay_img.thumbnail(
+                    (QR_MAX_W, QR_MAX_H),
+                    Image.Resampling.LANCZOS
+                )
             except Exception as e:
                 print(f"Error reading KPay image: {e}")
                 kpay_img = None
 
-        kpay_box_w = kpay_img.width + QR_PAD * 2 if kpay_img else 0
-        kpay_box_h = kpay_img.height + QR_PAD * 2 if kpay_img else 0
+        kpay_box_w = (
+            kpay_img.width + QR_PAD * 2 if kpay_img else 0
+        )
+        kpay_box_h = (
+            kpay_img.height + QR_PAD * 2 if kpay_img else 0
+        )
 
         # ---------------- Canvas height ----------------
         calculated_y = 100 + logo_h + 80
-        calculated_y += (65 * 3) + (42 * 2) + 20   # 3 single-line rows + 2-line address
+        calculated_y += (65 * 3) + (42 * 2) + 20
         calculated_y += 40 + 50
         calculated_y += 65 + 45
         calculated_y += len(invoice_rows) * 70
         calculated_y += 20 + 50 + 60 + 100
+
         if kpay_img:
-            # replaces the plain 160px tail after the total line with: divider, QR block, bottom margin
-            calculated_y += KPAY_DIVIDER_GAP + KPAY_TOP_GAP + kpay_box_h + KPAY_BOTTOM_GAP - 160
+            # Total -> gap -> QR box -> name below -> bottom margin
+            calculated_y += QR_GAP_ABOVE + kpay_box_h + 12 + 32 - 40
 
         canvas_width = 1200
         canvas_height = calculated_y
 
-        img = Image.new("RGB", (canvas_width, canvas_height), "white")
+        img = Image.new(
+            "RGB",
+            (canvas_width, canvas_height),
+            "white"
+        )
         draw = ImageDraw.Draw(img)
 
         TEXT_COLOR = "#1C1B1A"
@@ -112,19 +126,41 @@ def generate():
             font_med = ImageFont.truetype(font_path, 32)
             font_lg = ImageFont.truetype(font_path, 38)
         else:
-            font_sm = font_reg = font_med = font_lg = ImageFont.load_default()
+            font_sm = font_reg = font_med = font_lg = (
+                ImageFont.load_default()
+            )
 
-        # Framed borders
-        draw.rectangle([40, 40, canvas_width - 40, canvas_height - 40], outline=BORDER_COLOR, width=1)
-        draw.rectangle([50, 50, canvas_width - 50, canvas_height - 50], outline=BORDER_COLOR, width=2)
+        # ---------------- Framed borders ----------------
+        draw.rectangle(
+            [40, 40, canvas_width - 40, canvas_height - 40],
+            outline=BORDER_COLOR,
+            width=1
+        )
 
+        draw.rectangle(
+            [50, 50, canvas_width - 50, canvas_height - 50],
+            outline=BORDER_COLOR,
+            width=2
+        )
+
+        # ---------------- Logo placement ----------------
         if logo_exists:
-            logo = Image.open("static/logo.jpg")
-            logo = logo.resize((600, logo_h), Image.Resampling.LANCZOS)
+            logo = Image.open("static/logo.jpg").convert("RGB")
+            logo = logo.resize(
+                (600, logo_h),
+                Image.Resampling.LANCZOS
+            )
+
             logo_x = (canvas_width - 600) // 2
             img.paste(logo, (logo_x, 100))
+
         else:
-            draw.text((canvas_width // 2 - 130, 130), "MEMORY CAKE", fill=TEXT_COLOR, font=font_lg)
+            draw.text(
+                (canvas_width // 2 - 130, 130),
+                "MEMORY CAKE",
+                fill=TEXT_COLOR,
+                font=font_lg
+            )
 
         y = 100 + logo_h + 80
 
@@ -135,25 +171,57 @@ def generate():
 
         meta_items = [
             ("TELEPHONE", "09684875920 / 09261244508"),
-            ("ADDRESS", "F-20/ Shwe Sapal 2 Street/ FMI City/\nHlaing Thar Yar Township/ Yangon"),
-            ("DATE / TIME", mm_time.strftime("%d %B %Y — %H:%M:%S")),
+            (
+                "ADDRESS",
+                "F-20/ Shwe Sapal 2 Street/ FMI City/\n"
+                "Hlaing Thar Yar Township/ Yangon"
+            ),
+            (
+                "DATE / TIME",
+                mm_time.strftime("%d %B %Y — %H:%M:%S")
+            ),
             ("CLIENT", customer.upper())
         ]
 
+        # ---------------- Customer information ----------------
         for label, val in meta_items:
-            draw.text((label_col_x, y), label, fill=MUTED_COLOR, font=font_sm)
+            draw.text(
+                (label_col_x, y),
+                label,
+                fill=MUTED_COLOR,
+                font=font_sm
+            )
 
             if "\n" in val:
                 for line in val.split("\n"):
-                    draw.text((val_col_x, y), line, fill=TEXT_COLOR, font=font_reg)
+                    draw.text(
+                        (val_col_x, y),
+                        line,
+                        fill=TEXT_COLOR,
+                        font=font_reg
+                    )
                     y += 42
+
                 y += 20
+
             else:
-                draw.text((val_col_x, y), val, fill=TEXT_COLOR, font=font_reg)
+                draw.text(
+                    (val_col_x, y),
+                    val,
+                    fill=TEXT_COLOR,
+                    font=font_reg
+                )
                 y += 65
 
+        # ---------------- Invoice separator ----------------
         y += 40
-        draw.line((100, y, canvas_width - 100, y), fill=BORDER_COLOR, width=1)
+
+        draw.line(
+            (100, y, canvas_width - 100, y),
+            fill=BORDER_COLOR,
+            width=1
+        )
+
         y += 50
 
         col_item_x = 100
@@ -161,90 +229,266 @@ def generate():
         col_price_x = 680
         col_total_x = 1100
 
-        draw.text((col_item_x, y), "ITEM DESCRIPTION", fill=MUTED_COLOR, font=font_sm)
-        draw.text((col_unit_x, y), "QTY", fill=MUTED_COLOR, font=font_sm)
-        draw.text((col_price_x, y), "UNIT PRICE", fill=MUTED_COLOR, font=font_sm)
+        # ---------------- Table headers ----------------
+        draw.text(
+            (col_item_x, y),
+            "ITEM DESCRIPTION",
+            fill=MUTED_COLOR,
+            font=font_sm
+        )
+
+        draw.text(
+            (col_unit_x, y),
+            "QTY",
+            fill=MUTED_COLOR,
+            font=font_sm
+        )
+
+        draw.text(
+            (col_price_x, y),
+            "UNIT PRICE",
+            fill=MUTED_COLOR,
+            font=font_sm
+        )
 
         total_header_txt = "TOTAL AMOUNT"
         w_th = draw.textlength(total_header_txt, font=font_sm)
-        draw.text((col_total_x - w_th, y), total_header_txt, fill=MUTED_COLOR, font=font_sm)
+
+        draw.text(
+            (col_total_x - w_th, y),
+            total_header_txt,
+            fill=MUTED_COLOR,
+            font=font_sm
+        )
 
         y += 65
-        draw.line((100, y, canvas_width - 100, y), fill=BORDER_COLOR, width=1)
+
+        draw.line(
+            (100, y, canvas_width - 100, y),
+            fill=BORDER_COLOR,
+            width=1
+        )
+
         y += 45
 
+        # ---------------- Invoice rows ----------------
         for r_item, r_qty, r_price, r_total in invoice_rows:
-            draw.text((col_item_x, y), r_item, fill=TEXT_COLOR, font=font_med)
-            draw.text((col_unit_x, y), r_qty, fill=TEXT_COLOR, font=font_reg)
-            draw.text((col_price_x, y), r_price, fill=TEXT_COLOR, font=font_reg)
+
+            draw.text(
+                (col_item_x, y),
+                r_item,
+                fill=TEXT_COLOR,
+                font=font_med
+            )
+
+            draw.text(
+                (col_unit_x, y),
+                r_qty,
+                fill=TEXT_COLOR,
+                font=font_reg
+            )
+
+            draw.text(
+                (col_price_x, y),
+                r_price,
+                fill=TEXT_COLOR,
+                font=font_reg
+            )
 
             w_tr = draw.textlength(r_total, font=font_reg)
-            draw.text((col_total_x - w_tr, y), r_total, fill=TEXT_COLOR, font=font_reg)
+
+            draw.text(
+                (col_total_x - w_tr, y),
+                r_total,
+                fill=TEXT_COLOR,
+                font=font_reg
+            )
+
             y += 70
 
+        # ---------------- Grand total ----------------
         y += 20
-        draw.line((100, y, canvas_width - 100, y), fill=TEXT_COLOR, width=1)
+
+        draw.line(
+            (100, y, canvas_width - 100, y),
+            fill=TEXT_COLOR,
+            width=1
+        )
+
         y += 50
 
-        draw.text((col_item_x, y), "总计(Total)", fill=TEXT_COLOR, font=font_lg)
+        draw.text(
+            (col_item_x, y),
+            "总计(Total)",
+            fill=TEXT_COLOR,
+            font=font_lg
+        )
 
         grand_total_str = f"{total:,} MMK"
         w_gt = draw.textlength(grand_total_str, font=font_lg)
-        draw.text((col_total_x - w_gt, y), grand_total_str, fill=TEXT_COLOR, font=font_lg)
 
-        # ---------------- KPay block (centred: text + QR) ----------------
+        draw.text(
+            (col_total_x - w_gt, y),
+            grand_total_str,
+            fill=TEXT_COLOR,
+            font=font_lg
+        )
+
+        # ---------------- KPay block (bottom-right) ----------------
         if kpay_img:
-            divider_y = y + KPAY_DIVIDER_GAP
-            draw.line((100, divider_y, canvas_width - 100, divider_y), fill=BORDER_COLOR, width=1)
 
+            box_x = col_total_x - kpay_box_w
+            box_y = y + QR_GAP_ABOVE
+
+            # Soft rounded frame around QR
+            draw.rounded_rectangle(
+                [
+                    box_x,
+                    box_y,
+                    box_x + kpay_box_w,
+                    box_y + kpay_box_h
+                ],
+                radius=18,
+                outline=BORDER_COLOR,
+                width=2,
+                fill="white"
+            )
+
+            img.paste(
+                kpay_img,
+                (box_x + QR_PAD, box_y + QR_PAD)
+            )
+
+            # ---------------- Name underneath QR ----------------
+            name_text = "kyawzinaung"
+
+            name_bbox = draw.textbbox(
+                (0, 0),
+                name_text,
+                font=font_med
+            )
+
+            name_w = draw.textlength(
+                name_text,
+                font=font_med
+            )
+
+            name_h = name_bbox[3] - name_bbox[1]
+            name_gap = 12
+
+            qr_center_x = box_x + (kpay_box_w / 2)
+            name_x = qr_center_x - (name_w / 2)
+
+            name_y = (
+                box_y + kpay_box_h + name_gap - name_bbox[1]
+            )
+
+            draw.text(
+                (name_x, name_y),
+                name_text,
+                fill=TEXT_COLOR,
+                font=font_med
+            )
+
+            # ---------------- Payment instructions ----------------
             cn_text = "请扫描此二维码付款"
             en_text = "Please scan this to make payment"
 
-            cn_bbox = draw.textbbox((0, 0), cn_text, font=font_med)
-            en_bbox = draw.textbbox((0, 0), en_text, font=font_sm)
+            cn_bbox = draw.textbbox(
+                (0, 0),
+                cn_text,
+                font=font_med
+            )
+
+            en_bbox = draw.textbbox(
+                (0, 0),
+                en_text,
+                font=font_sm
+            )
+
             cn_h = cn_bbox[3] - cn_bbox[1]
             en_h = en_bbox[3] - en_bbox[1]
-            cn_w = draw.textlength(cn_text, font=font_med)
-            en_w = draw.textlength(en_text, font=font_sm)
-            text_w = max(cn_w, en_w)
             line_gap = 16
 
-            # centre the whole group (text + gap + QR frame) on the canvas
-            group_w = text_w + KPAY_TEXT_GAP + kpay_box_w
-            group_x = int((canvas_width - group_w) / 2)
-            text_left = group_x
-            box_x = int(group_x + text_w + KPAY_TEXT_GAP)
-            box_y = divider_y + KPAY_TOP_GAP
+            # Text block sits to the left of QR
+            text_right = box_x - 40
 
-            # rounded frame + QR
-            draw.rounded_rectangle(
-                [box_x, box_y, box_x + kpay_box_w, box_y + kpay_box_h],
-                radius=20, outline=BORDER_COLOR, width=2, fill="white"
-            )
-            img.paste(kpay_img, (box_x + QR_PAD, box_y + QR_PAD))
-
-            # text block: left-aligned, vertically centred on the QR
             block_h = cn_h + line_gap + en_h
-            ty = box_y + (kpay_box_h - block_h) // 2
-            draw.text((text_left, ty - cn_bbox[1]), cn_text, fill=TEXT_COLOR, font=font_med)
-            draw.text((text_left, ty + cn_h + line_gap - en_bbox[1]), en_text,
-                      fill=MUTED_COLOR, font=font_sm)
 
+            ty = box_y + (kpay_box_h - block_h) // 2
+
+            cn_w = draw.textlength(
+                cn_text,
+                font=font_med
+            )
+
+            en_w = draw.textlength(
+                en_text,
+                font=font_sm
+            )
+
+            draw.text(
+                (text_right - cn_w, ty - cn_bbox[1]),
+                cn_text,
+                fill=TEXT_COLOR,
+                font=font_med
+            )
+
+            draw.text(
+                (
+                    text_right - en_w,
+                    ty + cn_h + line_gap - en_bbox[1]
+                ),
+                en_text,
+                fill=MUTED_COLOR,
+                font=font_sm
+            )
+
+            # Small accent line tying text to QR
+            accent_y = box_y + kpay_box_h // 2
+
+            draw.line(
+                (
+                    text_right + 12,
+                    accent_y,
+                    box_x - 12,
+                    accent_y
+                ),
+                fill=BORDER_COLOR,
+                width=2
+            )
+
+        # ---------------- Save voucher ----------------
         filename = f"{uuid.uuid4()}.jpg"
         filepath = os.path.join(GENERATED_FOLDER, filename)
+
         img.save(filepath, quality=95)
 
-        file_url = url_for('serve_generated', filename=filename)
-        return jsonify({"success": True, "file_url": file_url})
+        file_url = url_for(
+            'serve_generated',
+            filename=filename
+        )
+
+        return jsonify({
+            "success": True,
+            "file_url": file_url
+        })
 
     except Exception as server_error:
         print(f"Voucher generation failed: {server_error}")
-        return jsonify({"success": False, "error": str(server_error)}), 500
+
+        return jsonify({
+            "success": False,
+            "error": str(server_error)
+        }), 500
 
 
 @app.route('/generated/<filename>')
 def serve_generated(filename):
-    return send_from_directory(GENERATED_FOLDER, filename)
+    return send_from_directory(
+        GENERATED_FOLDER,
+        filename
+    )
 
 
 @app.route('/health')
