@@ -330,61 +330,31 @@
             filter: var(--close-filter);
         }
 
-        /* ---------- Voice input ---------- */
-        .voice-box { text-align: center; }
-        .btn-mic {
-            width: 100%;
-            display: flex; align-items: center; justify-content: center; gap: 10px;
-            padding: 12px; font-weight: 600; font-size: 0.9rem;
-            border-radius: 14px;
-            background: var(--btn-add-bg);
-            color: var(--btn-add-text);
-            border: 1px solid var(--btn-add-border);
-            transition: all 0.2s ease;
-        }
-        .btn-mic:hover:not(:disabled) {
-            background: var(--btn-add-hover-bg);
-            border-color: var(--btn-add-hover-border);
-            color: var(--btn-add-hover-text);
-        }
-        .btn-mic.listening {
-            background: #e5484d; color: #fff; border-color: #e5484d;
-            animation: micPulse 1.2s infinite;
-        }
-        @keyframes micPulse {
-            0%   { box-shadow: 0 0 0 0 rgba(229, 72, 77, 0.5); }
-            70%  { box-shadow: 0 0 0 12px rgba(229, 72, 77, 0); }
-            100% { box-shadow: 0 0 0 0 rgba(229, 72, 77, 0); }
-        }
-        .voice-transcript {
-            margin-top: 8px; min-height: 1.2em;
-            font-size: 0.85rem; color: var(--sub-text-color);
-        }
-                /* Floating voice button (bottom-right, mirrors theme toggle) */
+        /* ---------- Floating voice button (bottom-right) ---------- */
         .voice-fab {
-    position: fixed;
-    right: 24px;
-    bottom: 24px;
-    width: 56px;
-    height: 56px;
-    border-radius: 50%;
-    border: 1px solid rgba(222, 195, 174, 0.3);
-    background: #0f0a09;          /* black outer circle */
-    color: #dec3ae;               /* brown inner mic */
-    font-size: 1.4rem;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    cursor: pointer;
-    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
-    transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
-    z-index: 1000;
-}
-.voice-fab:hover {
-    transform: scale(1.08);
-    color: #ebdccf;
-    border-color: rgba(222, 195, 174, 0.6);
-}
+            position: fixed;
+            right: 24px;
+            bottom: 24px;
+            width: 56px;
+            height: 56px;
+            border-radius: 50%;
+            border: 1px solid rgba(222, 195, 174, 0.3);
+            background: #0f0a09;
+            color: #dec3ae;
+            font-size: 1.4rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+            transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+            z-index: 1000;
+        }
+        .voice-fab:hover {
+            transform: scale(1.08);
+            color: #ebdccf;
+            border-color: rgba(222, 195, 174, 0.6);
+        }
         .voice-fab.recording {
             background: #e5484d;
             color: #fff;
@@ -427,7 +397,7 @@
     <i class="bi bi-mic-fill" id="voiceIcon"></i>
 </button>
 <div class="voice-toast" id="voiceToast"></div>
-    
+
 <div class="container d-flex justify-content-center align-items-center py-5">
     <div class="card p-4 p-md-5 voucher-card" style="max-width: 600px; width: 100%;">
         <div class="text-center mb-4">
@@ -521,30 +491,6 @@ themeToggle.addEventListener('click', () => {
 });
 
 // ---------- Item rows ----------
-function createRow(name = '', price = '', removable = true) {
-    const row = document.createElement('div');
-    row.className = 'item-row';
-    row.innerHTML = `
-        <div class="d-flex justify-content-between align-items-center mb-3">
-            <input type="text" name="item[]" class="form-control ${removable ? 'me-2' : ''}" placeholder="Item Name / 商品名称" required>
-            ${removable ? `<button type="button" class="btn-delete" onclick="this.closest('.item-row').remove()">
-                <i class="bi bi-trash3-fill fs-5"></i></button>` : ''}
-        </div>
-        <div class="row g-3">
-            <div class="col-6">
-                <label class="form-label-custom">Quantity / 数量</label>
-                <input type="number" name="qty[]" value="1" class="form-control" required>
-            </div>
-            <div class="col-6">
-                <label class="form-label-custom">Price (MMK)</label>
-                <input type="number" name="price[]" class="form-control" placeholder="0" required>
-            </div>
-        </div>`;
-    row.querySelector('[name="item[]"]').value = name;
-    row.querySelector('[name="price[]"]').value = price;
-    document.getElementById('items-container').appendChild(row);
-}
-
 function addItemRow(name = '', qty = 1, price = '') {
     const container = document.getElementById('items-container');
     const newRow = document.createElement('div');
@@ -573,12 +519,6 @@ function addItemRow(name = '', qty = 1, price = '') {
     container.appendChild(newRow);
     return newRow;
 }
-    
-function applyVoice({ items, delivery }) {
-    document.getElementById('items-container').innerHTML = '';
-    items.forEach((it, i) => createRow(it.name, it.price, i > 0));
-    document.querySelector('[name="delivery"]').value = delivery;
-}
 
 // ---------- Generate voucher ----------
 const voucherForm = document.getElementById('voucherForm');
@@ -587,7 +527,6 @@ let generating = false;
 
 // Works on older Safari too (no requestSubmit there)
 function submitVoucher() {
-    if (!voucherForm.reportValidity()) return;
     if (voucherForm.requestSubmit) voucherForm.requestSubmit();
     else voucherForm.dispatchEvent(new Event('submit', { cancelable: true, bubbles: true }));
 }
@@ -624,65 +563,7 @@ voucherForm.addEventListener('submit', function (e) {
         });
 });
 
-// ---------- Speech recognition ----------
-const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-const micBtn = document.getElementById('micBtn');
-const micLabel = document.getElementById('micLabel');
-const micIcon = document.getElementById('micIcon');
-const transcriptBox = document.getElementById('voiceTranscript');
-let recognition = null, listening = false, transcript = '';
-
-function setListening(on) {
-    listening = on;
-    micBtn.classList.toggle('listening', on);
-    micIcon.className = on ? 'bi bi-stop-fill' : 'bi bi-mic-fill';
-    micLabel.textContent = on ? 'Listening… tap to stop / 点击停止' : 'Tap to speak / 点击说话';
-}
-
-if (!SR) {
-    micBtn.disabled = true;
-    micLabel.textContent = 'Voice input not supported in this browser';
-} else {
-    micBtn.addEventListener('click', () => {
-        if (listening) { recognition.stop(); return; }
-
-        transcript = '';
-        transcriptBox.textContent = '';
-        recognition = new SR();
-        recognition.lang = 'zh-CN';
-        recognition.continuous = true;
-        recognition.interimResults = true;
-
-        recognition.onresult = (e) => {
-            transcript = Array.from(e.results).map(r => r[0].transcript).join('');
-            transcriptBox.textContent = transcript;
-        };
-        recognition.onerror = (e) => {
-            if (e.error === 'not-allowed' || e.error === 'service-not-allowed')
-                alert('Microphone permission was denied.');
-        };
-        recognition.onend = () => {
-            setListening(false);
-            if (!transcript.trim()) return;
-
-            const parsed = parseVoice(transcript);
-            if (!parsed.items.length) {
-                transcriptBox.textContent = '⚠ Could not understand: ' + transcript;
-                return;
-            }
-            applyVoice(parsed);
-            submitVoucher();    // generate automatically as soon as the mic stops
-        };
-
-        try {
-            recognition.start();
-            setListening(true);
-        } catch (err) {
-            setListening(false);
-        }
-    });
-}
-    // ---------- Voice entry (Chinese) ----------
+// ---------- Voice entry (Chinese) ----------
 const voiceBtn = document.getElementById('voiceBtn');
 const voiceIcon = document.getElementById('voiceIcon');
 const voiceToast = document.getElementById('voiceToast');
@@ -739,13 +620,12 @@ function finishVoice() {
         return;
     }
     applyOrder({ items, delivery });
-    const form = document.getElementById('voucherForm');
-    if (form.checkValidity()) {
+    if (voucherForm.checkValidity()) {
         showToast('Generating… / 正在生成…');
-        form.requestSubmit();
+        submitVoucher();
     } else {
-        showToast('Type customer name, then Generate / 请输入客户姓名');
-        form.reportValidity();
+        showToast('Please fill in the missing fields / 请填写缺少的信息');
+        voucherForm.reportValidity();
     }
 }
 
