@@ -463,11 +463,20 @@
             <div class="modal-body text-center p-4">
                 <p class="text-muted small mb-3">You can take a screenshot or use the download button below.</p>
                 <img id="voucherPreviewImage" src="" alt="Voucher Preview" class="preview-img mb-4">
-                <div class="d-flex justify-content-center gap-2">
-                    <a id="downloadButton" href="#" download="voucher.jpg" class="btn btn-premium px-4 py-2">
-                        <i class="bi bi-download me-2"></i> Download Voucher
-                    </a>
-                </div>
+                <div class="d-flex flex-column flex-sm-row justify-content-center gap-2">
+    <button type="button" id="shareButton" class="btn btn-premium px-4 py-2">
+        <i class="bi bi-share me-2"></i> Save to Photos
+    </button>
+
+    <a id="downloadButton" href="#" download="Memory-Cake-Voucher.jpg"
+       class="btn btn-outline-secondary px-4 py-2">
+        <i class="bi bi-download me-2"></i> Download JPG
+    </a>
+</div>
+
+<p class="small text-muted mt-3 mb-0">
+    iPhone: Tap Save to Photos, then select Save Image in the sharing menu.
+</p>
             </div>
         </div>
     </div>
