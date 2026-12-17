@@ -394,38 +394,52 @@ def generate():
             cn_text = "请扫描此 KPay 二维码完成付款"
             en_text = "Please scan this KPay QR code to make payment."
 
-            cn_bbox = draw.textbbox(
-                (0, 0),
-                cn_text,
-                font=font_med
-            )
+            # Bold, large WeChat-name reminder (two lines so it fits)
+            wc_lines = [
+                "请在 KPay 备注中填写您的微信名",
+                "非常感谢！",
+            ]
+            WC_COLOR = "#C0392B"   # strong red so it stands out
+            WC_SIZE = 38
+            wc_bold_path = "static/fonts/NotoSansSC-Bold.ttf"
 
-            en_bbox = draw.textbbox(
-                (0, 0),
-                en_text,
-                font=font_sm
-            )
+            if os.path.exists(wc_bold_path):
+                font_wc = ImageFont.truetype(wc_bold_path, WC_SIZE)
+                wc_stroke = 0
+            elif os.path.exists(font_path):
+                # No bold font file: fake bold with a thin stroke
+                font_wc = ImageFont.truetype(font_path, WC_SIZE)
+                wc_stroke = 1
+            else:
+                font_wc = font_med
+                wc_stroke = 0
+
+            cn_bbox = draw.textbbox((0, 0), cn_text, font=font_med)
+            en_bbox = draw.textbbox((0, 0), en_text, font=font_sm)
 
             cn_h = cn_bbox[3] - cn_bbox[1]
             en_h = en_bbox[3] - en_bbox[1]
             line_gap = 16
+            wc_gap_above = 28
+            wc_line_gap = 12
+
+            wc_boxes = [
+                draw.textbbox((0, 0), t, font=font_wc, stroke_width=wc_stroke)
+                for t in wc_lines
+            ]
+            wc_hs = [b[3] - b[1] for b in wc_boxes]
+            wc_block_h = sum(wc_hs) + wc_line_gap * (len(wc_lines) - 1)
 
             # Text block sits to the left of QR
             text_right = box_x - 40
 
-            block_h = cn_h + line_gap + en_h
-
+            block_h = (
+                cn_h + line_gap + en_h + wc_gap_above + wc_block_h
+            )
             ty = box_y + (kpay_box_h - block_h) // 2
 
-            cn_w = draw.textlength(
-                cn_text,
-                font=font_med
-            )
-
-            en_w = draw.textlength(
-                en_text,
-                font=font_sm
-            )
+            cn_w = draw.textlength(cn_text, font=font_med)
+            en_w = draw.textlength(en_text, font=font_sm)
 
             draw.text(
                 (text_right - cn_w, ty - cn_bbox[1]),
@@ -434,16 +448,28 @@ def generate():
                 font=font_med
             )
 
+            en_y = ty + cn_h + line_gap
             draw.text(
-                (
-                    text_right - en_w,
-                    ty + cn_h + line_gap - en_bbox[1]
-                ),
+                (text_right - en_w, en_y - en_bbox[1]),
                 en_text,
                 fill=MUTED_COLOR,
                 font=font_sm
             )
 
+            # ---- Bold WeChat-name reminder ----
+            wy = en_y + en_h + wc_gap_above
+            for t, b, h in zip(wc_lines, wc_boxes, wc_hs):
+                w = draw.textlength(t, font=font_wc)
+                draw.text(
+                    (text_right - w, wy - b[1]),
+                    t,
+                    fill=WC_COLOR,
+                    font=font_wc,
+                    stroke_width=wc_stroke,
+                    stroke_fill=WC_COLOR
+                )
+                wy += h + wc_line_gap
+                
             # Small accent line tying text to QR
             accent_y = box_y + kpay_box_h // 2
 
