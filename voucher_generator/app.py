@@ -399,7 +399,7 @@ def generate():
                 "温馨提示：麻烦转账后提供转账截图",
                 "非常感谢！",
             ]
-            WC_COLOR = "#C0392B"   # strong red so it stands out
+            WC_COLOR = "#cf5b4e"   # strong red so it stands out
             WC_SIZE = 35
             wc_bold_path = "static/fonts/NotoSansSC.ttf"
 
