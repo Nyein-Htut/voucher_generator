@@ -400,7 +400,7 @@ def generate():
                 "非常感谢！",
             ]
             WC_COLOR = "#C0392B"   # strong red so it stands out
-            WC_SIZE = 38
+            WC_SIZE = 35
             wc_bold_path = "static/fonts/NotoSansSC.ttf"
 
             if os.path.exists(wc_bold_path):
