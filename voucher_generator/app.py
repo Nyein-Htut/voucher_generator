@@ -396,12 +396,12 @@ def generate():
 
             # Bold, large WeChat-name reminder (two lines so it fits)
             wc_lines = [
-                "请在 KPay 备注中填写您的微信名",
+                "温馨提示：麻烦转账后提供转账截图",
                 "非常感谢！",
             ]
             WC_COLOR = "#C0392B"   # strong red so it stands out
             WC_SIZE = 38
-            wc_bold_path = "static/fonts/NotoSansSC-Bold.ttf"
+            wc_bold_path = "static/fonts/NotoSansSC.ttf"
 
             if os.path.exists(wc_bold_path):
                 font_wc = ImageFont.truetype(wc_bold_path, WC_SIZE)
