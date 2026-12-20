@@ -47,6 +47,7 @@ def generate():
 
         invoice_rows = []
         subtotal = 0
+        total_discount = 0
 
         # ---------------- Calculate item totals and discounts ----------------
         for i in range(len(items)):
@@ -71,7 +72,8 @@ def generate():
             discount = min(discount, orig_total)
 
             final_total = orig_total - discount
-            subtotal += final_total
+            subtotal += orig_total
+            total_discount += discount
 
             invoice_rows.append({
                 "item": items[i],
@@ -94,7 +96,8 @@ def generate():
             "final": delivery
         })
 
-        total = subtotal + delivery
+        total = subtotal + delivery          # original total (before discount)
+        payable = total - total_discount     # final amount after discount
 
         # ---------------- Logo ----------------
         logo_w, logo_h = 600, 150
@@ -138,10 +141,8 @@ def generate():
         calculated_y += 65 + 45
         calculated_y += len(invoice_rows) * 70
 
-        # Extra space for discount details
-        calculated_y += sum(
-            40 for r in invoice_rows if r["discount"] > 0
-        )
+        if total_discount > 0:
+            calculated_y += 70 * 2   # extra 优惠 and 应付 lines
 
         calculated_y += 20 + 50 + 60 + 100
 
@@ -328,104 +329,20 @@ def generate():
         # ---------------- Invoice rows ----------------
         for r in invoice_rows:
 
-            draw.text(
-                (col_item_x, y),
-                r["item"],
-                fill=TEXT_COLOR,
-                font=font_med
-            )
+            draw.text((col_item_x, y), r["item"],
+                      fill=TEXT_COLOR, font=font_med)
 
-            draw.text(
-                (col_unit_x, y),
-                r["qty"],
-                fill=TEXT_COLOR,
-                font=font_reg
-            )
+            draw.text((col_unit_x, y), r["qty"],
+                      fill=TEXT_COLOR, font=font_reg)
 
-            draw.text(
-                (col_price_x, y),
-                r["unit"],
-                fill=TEXT_COLOR,
-                font=font_reg
-            )
+            draw.text((col_price_x, y), r["unit"],
+                      fill=TEXT_COLOR, font=font_reg)
 
-            # Final discounted amount
-            final_str = f"{r['final']:,} MMK"
+            row_total_str = f"{r['orig_total']:,} MMK"
+            w_tr = draw.textlength(row_total_str, font=font_reg)
 
-            w_tr = draw.textlength(
-                final_str,
-                font=font_reg
-            )
-
-            draw.text(
-                (col_total_x - w_tr, y),
-                final_str,
-                fill=TEXT_COLOR,
-                font=font_reg
-            )
-
-            # ---------------- Discount details ----------------
-            if r["discount"] > 0:
-
-                sub_y = y + 42
-
-                if r["pct"] > 0:
-                    disc_label = (
-                        f"折扣 Discount {r['pct']:g}% "
-                        f"(-{r['discount']:,} MMK)"
-                    )
-                else:
-                    disc_label = (
-                        f"折扣 Discount "
-                        f"(-{r['discount']:,} MMK)"
-                    )
-
-                w_disc = draw.textlength(
-                    disc_label,
-                    font=font_sm
-                )
-
-                draw.text(
-                    (col_total_x - w_disc, sub_y),
-                    disc_label,
-                    fill=MUTED_COLOR,
-                    font=font_sm
-                )
-
-                # Original amount
-                orig_label = f"{r['orig_total']:,} MMK"
-
-                w_orig = draw.textlength(
-                    orig_label,
-                    font=font_sm
-                )
-
-                orig_x = (
-                    col_total_x - w_disc - 28 - w_orig
-                )
-
-                draw.text(
-                    (orig_x, sub_y),
-                    orig_label,
-                    fill=MUTED_COLOR,
-                    font=font_sm
-                )
-
-                # Strike-through on original price
-                strike_y = sub_y + 15
-
-                draw.line(
-                    (
-                        orig_x - 2,
-                        strike_y,
-                        orig_x + w_orig + 2,
-                        strike_y
-                    ),
-                    fill=MUTED_COLOR,
-                    width=2
-                )
-
-                y += 40
+            draw.text((col_total_x - w_tr, y), row_total_str,
+                      fill=TEXT_COLOR, font=font_reg)
 
             y += 70
 
@@ -440,26 +357,27 @@ def generate():
 
         y += 50
 
-        draw.text(
-            (col_item_x, y),
-            "总计(Total)",
-            fill=TEXT_COLOR,
-            font=font_lg
-        )
+        if total_discount > 0:
+            summary_lines = [
+                ("共计(Total)", total, 0),
+                ("优惠(Discount)", total_discount, 0),
+                ("应付(Payable)", payable, 1),   # 1 = bold
+            ]
+        else:
+            summary_lines = [("总计(Total)", total, 0)]
 
-        grand_total_str = f"{total:,} MMK"
+        for idx, (label, amount, bold) in enumerate(summary_lines):
+            amount_str = f"{amount:,} MMK"
+            w_amt = draw.textlength(amount_str, font=font_lg)
 
-        w_gt = draw.textlength(
-            grand_total_str,
-            font=font_lg
-        )
+            draw.text((col_item_x, y), label,
+                      fill=TEXT_COLOR, font=font_lg, stroke_width=bold)
 
-        draw.text(
-            (col_total_x - w_gt, y),
-            grand_total_str,
-            fill=TEXT_COLOR,
-            font=font_lg
-        )
+            draw.text((col_total_x - w_amt, y), amount_str,
+                      fill=TEXT_COLOR, font=font_lg, stroke_width=bold)
+
+            if idx < len(summary_lines) - 1:
+                y += 70
 
         # ---------------- KPay block (bottom-right) ----------------
         if kpay_img:
