@@ -392,6 +392,23 @@
             margin: 14px auto 0;
             line-height: 1.5;
         }
+        .item-summary {
+            margin-top: 12px;
+            font-size: 0.85rem;
+            color: var(--sub-text-color);
+            min-height: 1.2em;
+        }
+
+        .item-summary .orig-price {
+            text-decoration: line-through;
+            opacity: 0.6;
+            margin-right: 8px;
+        }
+
+        .item-summary .final-price {
+            font-weight: 700;
+            color: var(--text-main);
+        }
     </style>
 </head>
 
@@ -431,27 +448,7 @@
                 </button>
             </div>
 
-            <div id="items-container">
-                <div class="item-row">
-                    <div class="mb-3">
-                        <input type="text" name="item[]" class="form-control"
-                               placeholder="Item Name / 商品名称" required>
-                    </div>
-
-                    <div class="row g-3">
-                        <div class="col-6">
-                            <label class="form-label-custom">Quantity / 数量</label>
-                            <input type="number" name="qty[]" value="1" class="form-control" required>
-                        </div>
-
-                        <div class="col-6">
-                            <label class="form-label-custom">Price (MMK)</label>
-                            <input type="number" name="price[]" class="form-control"
-                                   placeholder="0" required>
-                        </div>
-                    </div>
-                </div>
-            </div>
+            <div id="items-container"></div>
 
             <div class="mb-4 mt-3">
                 <label class="form-label-custom">Delivery Fee / 车费</label>
@@ -554,8 +551,8 @@ function addItemRow(name = '', qty = 1, price = '') {
             <input type="text" name="item[]" class="form-control me-2"
                    placeholder="Item Name / 商品名称" required>
 
-            <button type="button" class="btn-delete"
-                    onclick="this.closest('.item-row').remove()">
+            <button type="button" class="btn-delete" onclick="removeItemRow(this)"
+                    aria-label="Remove item">
                 <i class="bi bi-trash3-fill fs-5"></i>
             </button>
         </div>
@@ -564,24 +561,98 @@ function addItemRow(name = '', qty = 1, price = '') {
             <div class="col-6">
                 <label class="form-label-custom">Quantity / 数量</label>
                 <input type="number" name="qty[]" value="1"
-                       class="form-control" required>
+                       class="form-control" min="1" step="1" required>
             </div>
 
             <div class="col-6">
                 <label class="form-label-custom">Price (MMK)</label>
                 <input type="number" name="price[]" class="form-control"
-                       placeholder="0" required>
+                       placeholder="0" min="0" step="1" required>
             </div>
         </div>
+
+        <div class="row g-3 mt-1">
+            <div class="col-6">
+                <label class="form-label-custom">Discount % / 折扣</label>
+                <input type="number" name="disc_pct[]" class="form-control"
+                       placeholder="0" min="0" max="100" step="any">
+            </div>
+
+            <div class="col-6">
+                <label class="form-label-custom">Discount Amount (MMK)</label>
+                <input type="number" name="disc_amt[]" class="form-control"
+                       placeholder="0" min="0" step="1">
+            </div>
+        </div>
+
+        <div class="item-summary" aria-live="polite"></div>
     `;
 
     newRow.querySelector('[name="item[]"]').value = name;
     newRow.querySelector('[name="qty[]"]').value = qty;
     newRow.querySelector('[name="price[]"]').value = price;
 
+    const qtyEl = newRow.querySelector('[name="qty[]"]');
+    const priceEl = newRow.querySelector('[name="price[]"]');
+    const pctEl = newRow.querySelector('[name="disc_pct[]"]');
+    const amtEl = newRow.querySelector('[name="disc_amt[]"]');
+    const summaryEl = newRow.querySelector('.item-summary');
+
+    function lineTotal() {
+        return (parseFloat(qtyEl.value) || 0) * (parseFloat(priceEl.value) || 0);
+    }
+
+    function refresh() {
+        const orig = lineTotal();
+
+        // Percentage mode: calculate the discount amount automatically.
+        if (pctEl.value !== '') {
+            const pct = Math.min(
+                Math.max(parseFloat(pctEl.value) || 0, 0),
+                100
+            );
+            amtEl.value = pct > 0 ? Math.round(orig * pct / 100) : '';
+        }
+
+        let disc = Math.max(parseFloat(amtEl.value) || 0, 0);
+        disc = Math.min(Math.round(disc), orig);
+
+        if (disc > 0 && orig > 0) {
+            summaryEl.innerHTML =
+                `<span class="orig-price">${orig.toLocaleString()} MMK</span>` +
+                `<span class="final-price">${(orig - disc).toLocaleString()} MMK</span>` +
+                ` &nbsp;(−${disc.toLocaleString()})`;
+        } else {
+            summaryEl.innerHTML = '';
+        }
+    }
+
+    pctEl.addEventListener('input', refresh);
+    qtyEl.addEventListener('input', refresh);
+    priceEl.addEventListener('input', refresh);
+
+    // Manual amount mode: entering an amount clears percentage mode.
+    amtEl.addEventListener('input', () => {
+        pctEl.value = '';
+        refresh();
+    });
+
     container.appendChild(newRow);
+    refresh();
     return newRow;
 }
+
+function removeItemRow(btn) {
+    const container = document.getElementById('items-container');
+
+    // Keep at least one item row in the form.
+    if (container.children.length > 1) {
+        btn.closest('.item-row').remove();
+    }
+}
+
+// Create the first item row when the page loads.
+addItemRow();
 
 
 // ======================================================
