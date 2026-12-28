@@ -376,7 +376,10 @@ def generate():
                 )
 
         y += 8
-        divider(y)
+        # Only show this divider when there are summary details
+        if prepaid > 0 or total_discount > 0:
+            divider(y)
+
         y += 48
 
         # ---------------- Summary ----------------
