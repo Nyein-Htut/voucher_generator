@@ -147,8 +147,8 @@ def generate():
         from PIL import ImageChops
 
         W = 1200
-        BG, INK, MUTED = "#FFFDF9", "#2F221C", "#967A4E"
-        GOLD, LINE, PANEL = "#B38E55", "#EBE1D0", "#F8F1E6"
+        BG, INK, MUTED = "#F4EBDC", "#2F221C", "#8A6E45"
+        GOLD, LINE, PANEL = "#B38E55", "#DCCBAE", "#F8F1E6"
 
         # draw on a tall canvas, then crop to fit
         img = Image.new("RGB", (W, 2800 + logo_h + len(invoice_rows) * 240), BG)
@@ -169,9 +169,9 @@ def generate():
             return font, font
 
 
-        font_sm, font_reg, font_med = pair(28), pair(30), pair(30)
-        font_lg = pair(33)
-        font_lg_bold, font_wc = pair(33, 800), pair(30, 600)
+        font_sm, font_reg, font_med = pair(25), pair(27), pair(27)
+        font_lg = pair(30)
+        font_lg_bold, font_wc = pair(30, 800), pair(27, 600)
 
 
         def runs(value, font):
