@@ -144,211 +144,467 @@ def generate():
         )
 
         # ---------------- Canvas height ----------------
-        from PIL import ImageChops
+        calculated_y = 100 + logo_h + 80
+        calculated_y += (65 * 3) + (42 * 2) + 20
+        calculated_y += 40 + 50
+        calculated_y += 65 + 45
+        calculated_y += len(invoice_rows) * 70
 
-        W = 1200
-        BG, INK, MUTED = "#FFFDF9", "#2F221C", "#967A4E"
-        GOLD, LINE, PANEL = "#B38E55", "#EBE1D0", "#F8F1E6"
+        if total_discount > 0:
+            calculated_y += 70 * 2   # extra 优惠 and 应付 lines
 
-        # draw on a tall canvas, then crop to fit
-        img = Image.new("RGB", (W, 2800 + logo_h + len(invoice_rows) * 240), BG)
+        if prepaid > 0:
+            calculated_y += 70 * 2
+
+        calculated_y += 20 + 50 + 60 + 100
+
+        if kpay_img:
+            # Total -> gap -> QR box -> name below -> bottom margin
+            calculated_y += QR_GAP_ABOVE + kpay_box_h + 12 + 32 - 40
+
+        canvas_width = 1200
+        canvas_height = calculated_y
+
+        img = Image.new(
+            "RGB",
+            (canvas_width, canvas_height),
+            "white"
+        )
+
         draw = ImageDraw.Draw(img)
 
-        CJK = "static/fonts/NotoSerifSC.ttf"
+        TEXT_COLOR = "#1C1B1A"
+        MUTED_COLOR = "#6E6D6A"
+        BORDER_COLOR = "#E0DDD5"
 
+        font_path = "static/fonts/NotoSansSC-Regular.ttf"
 
-        def load(path, size, weight):
-            font = ImageFont.truetype(path, size)
-            font.set_variation_by_axes([weight])
-            return font
+        if os.path.exists(font_path):
+            font_sm = ImageFont.truetype(font_path, 26)
+            font_reg = ImageFont.truetype(font_path, 28)
+            font_med = ImageFont.truetype(font_path, 32)
+            font_lg = ImageFont.truetype(font_path, 38)
+        else:
+            font_sm = font_reg = font_med = font_lg = (
+                ImageFont.load_default()
+            )
 
+        # ---------------- Framed borders ----------------
+        draw.rectangle(
+            [40, 40, canvas_width - 40, canvas_height - 40],
+            outline=BORDER_COLOR,
+            width=1
+        )
 
-        def pair(size, weight=500):
-            # one family for English, numbers and Chinese
-            font = load(CJK, size, weight)
-            return font, font
+        draw.rectangle(
+            [50, 50, canvas_width - 50, canvas_height - 50],
+            outline=BORDER_COLOR,
+            width=2
+        )
 
-
-        font_sm, font_reg, font_med = pair(28), pair(30), pair(30)
-        font_lg = pair(33)
-        font_lg_bold, font_wc = pair(33, 800), pair(30, 600)
-
-
-        def runs(value, font):
-            # Latin characters use Cormorant, Chinese characters use Noto Serif
-            out = []
-            for ch in value:
-                f = font[0] if ord(ch) < 0x2E80 else font[1]
-                if out and out[-1][1] is f:
-                    out[-1][0] += ch
-                else:
-                    out.append([ch, f])
-            return out
-
-
-        def measure(value, font):
-            return sum(draw.textlength(t, font=f, features=["lnum"] if f is font[0] else None)
-                       for t, f in runs(value, font))
-
-
-        def text(x, y, value, font, fill=INK, align="left"):
-            width = measure(value, font)
-            if align == "right":
-                x -= width
-            elif align == "center":
-                x -= width / 2
-            baseline = y + round(font[1].size * 1.1)
-            for t, f in runs(value, font):
-                draw.text((x, baseline), t, font=f, fill=fill, anchor="ls",
-                          features=["lnum"] if f is font[0] else None)
-                x += measure(t, font)
-
-
-        def diamond(x, y, r=7):
-            draw.polygon([(x, y - r), (x + r, y), (x, y + r), (x - r, y)], fill=GOLD)
-
-
-        def divider(y):
-            draw.line((120, y, 1080, y), fill=LINE, width=2)
-
-
-        def wrap(value, font, max_w):
-            lines, line = [], ""
-            for ch in value:
-                if line and measure(line + ch, font) > max_w:
-                    cut = line.rfind(" ")
-                    if cut > 0 and ch != " ":
-                        lines.append(line[:cut])
-                        line = line[cut + 1:]
-                    else:
-                        lines.append(line)
-                        line = ""
-                line += ch
-            return lines + [line.strip()]
-
-
-        # ---------------- Customer information ----------------
-        mm_time = datetime.now(ZoneInfo("Asia/Yangon"))
-        meta_items = [
-            ("TELEPHONE", ["09684875920 / 09261244508"]),
-            ("ADDRESS", ["F-20/ Shwe Sapal 2 Street/",
-                         "FMI City/ Hlaing Thar Yar",
-                         "Township/ Yangon"]),
-            ("DATE / TIME", [mm_time.strftime("%d %B %Y — %H:%M:%S")]),
-            ("CLIENT", wrap(customer.upper(), font_reg, 470)),
-        ]
-        y = 105
-        for label, lines in meta_items:
-            text(415, y + 1, label, font_sm, MUTED)
-            for line in lines:
-                text(610, y, line, font_reg)
-                y += 46
-            y += 28
-
-        # ---------------- Logo on the left ----------------
-        middle = (105 + y - 28) // 2
+        # ---------------- Logo placement ----------------
         if logo_exists:
             logo = Image.open("static/logo.jpg").convert("RGB")
-            ink = logo.convert("L").point(lambda p: 255 if p < 225 else 0)
-            logo = logo.crop(ink.getbbox() or (0, 0) + logo.size)
-            logo.thumbnail((270, 300), Image.Resampling.LANCZOS)
-            # push near-white to pure white, then blend so no white box shows
-            logo = logo.point(lambda p: 255 if p > 242 else p)
-            left, top = 225 - logo.width // 2, middle - logo.height // 2
-            box = (left, top, left + logo.width, top + logo.height)
-            img.paste(ImageChops.multiply(img.crop(box), logo), box)
-        else:
-            text(225, middle - 20, "MEMORY CAKE", font_lg, align="center")
 
-        # ---------------- Table header ----------------
-        y += 18
-        divider(y)
-        y += 22
-        text(120, y + 18, "ITEM DESCRIPTION", font_sm, MUTED)
-        text(515, y + 18, "QTY", font_sm, MUTED)
-        text(590, y + 18, "UNIT PRICE", font_sm, MUTED)
-        text(1080, y + 18, "TOTAL AMOUNT", font_sm, MUTED, "right")
-        y += 72
-        draw.line((120, y, 1080, y), fill=LINE, width=2)
-        y += 16
+            logo = logo.resize(
+                (600, logo_h),
+                Image.Resampling.LANCZOS
+            )
+
+            logo_x = (canvas_width - 600) // 2
+
+            img.paste(logo, (logo_x, 100))
+
+        else:
+            draw.text(
+                (canvas_width // 2 - 130, 130),
+                "MEMORY CAKE",
+                fill=TEXT_COLOR,
+                font=font_lg
+            )
+
+        y = 100 + logo_h + 80
+
+        label_col_x = 120
+        val_col_x = 420
+
+        mm_time = datetime.now(ZoneInfo("Asia/Yangon"))
+
+        meta_items = [
+            ("TELEPHONE", "09684875920 / 09261244508"),
+            (
+                "ADDRESS",
+                "F-20/ Shwe Sapal 2 Street/ FMI City/\n"
+                "Hlaing Thar Yar Township/ Yangon"
+            ),
+            (
+                "DATE / TIME",
+                mm_time.strftime("%d %B %Y — %H:%M:%S")
+            ),
+            ("CLIENT", customer.upper())
+        ]
+
+        # ---------------- Customer information ----------------
+        for label, val in meta_items:
+            draw.text(
+                (label_col_x, y),
+                label,
+                fill=MUTED_COLOR,
+                font=font_sm
+            )
+
+            if "\n" in val:
+                for line in val.split("\n"):
+                    draw.text(
+                        (val_col_x, y),
+                        line,
+                        fill=TEXT_COLOR,
+                        font=font_reg
+                    )
+
+                    y += 42
+
+                y += 20
+
+            else:
+                draw.text(
+                    (val_col_x, y),
+                    val,
+                    fill=TEXT_COLOR,
+                    font=font_reg
+                )
+
+                y += 65
+
+        # ---------------- Invoice separator ----------------
+        y += 40
+
+        draw.line(
+            (100, y, canvas_width - 100, y),
+            fill=BORDER_COLOR,
+            width=1
+        )
+
+        y += 50
+
+        col_item_x = 100
+        col_unit_x = 550
+        col_price_x = 680
+        col_total_x = 1100
+
+        # ---------------- Table headers ----------------
+        draw.text(
+            (col_item_x, y),
+            "ITEM DESCRIPTION",
+            fill=MUTED_COLOR,
+            font=font_sm
+        )
+
+        draw.text(
+            (col_unit_x, y),
+            "QTY",
+            fill=MUTED_COLOR,
+            font=font_sm
+        )
+
+        draw.text(
+            (col_price_x, y),
+            "UNIT PRICE",
+            fill=MUTED_COLOR,
+            font=font_sm
+        )
+
+        total_header_txt = "TOTAL AMOUNT"
+
+        w_th = draw.textlength(
+            total_header_txt,
+            font=font_sm
+        )
+
+        draw.text(
+            (col_total_x - w_th, y),
+            total_header_txt,
+            fill=MUTED_COLOR,
+            font=font_sm
+        )
+
+        y += 65
+
+        draw.line(
+            (100, y, canvas_width - 100, y),
+            fill=BORDER_COLOR,
+            width=1
+        )
+
+        y += 45
 
         # ---------------- Invoice rows ----------------
-        for n, r in enumerate(invoice_rows):
-            y += 30
-            names = wrap(r["item"], font_med, 370)
-            text(520, y, r["qty"], font_reg)
-            text(590, y, r["unit"], font_reg)
-            text(1080, y, f"{r['orig_total']:,} MMK", font_reg, align="right")
-            for name in names:
-                text(120, y, name, font_med)
-                y += 48
-            y += 30
-            if n < len(invoice_rows) - 1:
-                draw.line((120, y, 1080, y), fill=LINE, width=2)
+        for r in invoice_rows:
 
-        y += 8
-        divider(y)
-        y += 48
+            draw.text((col_item_x, y), r["item"],
+                      fill=TEXT_COLOR, font=font_med)
 
-        # ---------------- Summary ----------------
-        if total_discount > 0:
-            lines = [("共计(Total)", total), ("优惠(Discount)", total_discount)]
-        else:
-            lines = [("总计(Total)", total)]
+            draw.text((col_unit_x, y), r["qty"],
+                      fill=TEXT_COLOR, font=font_reg)
 
-        final_label, final_amount = lines[0]
-        if total_discount > 0:
-            final_label, final_amount = "应付(Payable)", payable
-        if prepaid > 0:
-            if total_discount > 0:
-                lines.append(("应付(Payable)", payable))
-            lines.append(("预付(Prepaid)", prepaid))
-            final_label, final_amount = "剩余应付(Balance Due)", balance
-        elif total_discount == 0:
-            lines = []  # the total goes straight into the dark band
+            draw.text((col_price_x, y), r["unit"],
+                      fill=TEXT_COLOR, font=font_reg)
 
-        for label, amount in lines:
-            text(120, y, label, font_lg)
-            text(1080, y, f"{amount:,} MMK", font_lg, align="right")
-            y += 80
+            row_total_str = f"{r['orig_total']:,} MMK"
+            w_tr = draw.textlength(row_total_str, font=font_reg)
 
-        y += 20
-        draw.line((120, y, 1080, y), fill=LINE, width=2)
-        text(120, y + 33, final_label, font_lg_bold)
-        text(1080, y + 33, f"{final_amount:,} MMK", font_lg_bold, "#7A5A28", "right")
-        y += 100
+            draw.text((col_total_x - w_tr, y), row_total_str,
+                      fill=TEXT_COLOR, font=font_reg)
 
-        # ---------------- KPay block ----------------
-        if kpay_img:
             y += 70
-            divider(y)
-            y += 65
-            source = Image.open(KPAY_PATH).convert("RGB")
-            dark = source.convert("L").point(lambda p: 255 if p < 110 else 0)
-            code = source.crop(dark.getbbox() or (0, 0) + source.size)
-            side = max(code.size)
-            square = Image.new("RGB", (side, side), "white")
-            square.paste(code, ((side - code.width) // 2, (side - code.height) // 2))
-            square = square.resize((320, 320), Image.Resampling.LANCZOS)
 
-            draw.rounded_rectangle([724, y, 1080, y + 356], radius=20,
-                                   fill="white", outline=GOLD, width=2)
-            img.paste(square.resize((300, 300), Image.Resampling.LANCZOS),
-                      (752, y + 28))
-            text(902, y + 372, "kyawzinaung", font_med, align="center")
-            text(120, y + 45, "请扫描此 KPay 二维码完成付款", font_med)
-            text(120, y + 100, "Please scan this KPay QR code", font_sm, MUTED)
-            text(120, y + 135, "to make payment.", font_sm, MUTED)
-            text(120, y + 215, "温馨提示：麻烦转账后提供转账截图", font_wc, "#A8432F")
-            text(120, y + 270, "非常感谢！", font_wc, "#A8432F")
-            y += 420
+        # ---------------- Grand total ----------------
+        y += 20
 
-        # ---------------- Crop and frame ----------------
-        height = y + 75
-        img = img.crop((0, 0, W, height))
-        draw = ImageDraw.Draw(img)
-        draw.rectangle([34, 34, W - 34, height - 34], outline=GOLD, width=3)
-        draw.rectangle([47, 47, W - 47, height - 47], outline=GOLD, width=1)
+        draw.line(
+            (100, y, canvas_width - 100, y),
+            fill=TEXT_COLOR,
+            width=1
+        )
+
+        y += 50
+
+        if total_discount > 0:
+            summary_lines = [
+                ("共计(Total)", total, 0),
+                ("优惠(Discount)", total_discount, 0),
+                ("应付(Payable)", payable, 1),   # 1 = bold
+            ]
+        else:
+            summary_lines = [("总计(Total)", total, 0)]
+
+        if prepaid > 0:
+            summary_lines = [(l, a, 0) for l, a, _ in summary_lines]
+            summary_lines += [
+                ("预付(Prepaid)", prepaid, 0),
+                ("剩余应付(Balance Due)", balance, 1),
+            ]
+
+        for idx, (label, amount, bold) in enumerate(summary_lines):
+            amount_str = f"{amount:,} MMK"
+            w_amt = draw.textlength(amount_str, font=font_lg)
+
+            draw.text((col_item_x, y), label,
+                      fill=TEXT_COLOR, font=font_lg, stroke_width=bold)
+
+            draw.text((col_total_x - w_amt, y), amount_str,
+                      fill=TEXT_COLOR, font=font_lg, stroke_width=bold)
+
+            if idx < len(summary_lines) - 1:
+                y += 70
+
+        # ---------------- KPay block (bottom-right) ----------------
+        if kpay_img:
+
+            box_x = col_total_x - kpay_box_w
+            box_y = y + QR_GAP_ABOVE
+
+            # Soft rounded frame around QR
+            draw.rounded_rectangle(
+                [
+                    box_x,
+                    box_y,
+                    box_x + kpay_box_w,
+                    box_y + kpay_box_h
+                ],
+                radius=18,
+                outline=BORDER_COLOR,
+                width=2,
+                fill="white"
+            )
+
+            img.paste(
+                kpay_img,
+                (box_x + QR_PAD, box_y + QR_PAD)
+            )
+
+            # ---------------- Name underneath QR ----------------
+            name_text = "kyawzinaung"
+
+            name_bbox = draw.textbbox(
+                (0, 0),
+                name_text,
+                font=font_med
+            )
+
+            name_w = draw.textlength(
+                name_text,
+                font=font_med
+            )
+
+            name_h = name_bbox[3] - name_bbox[1]
+            name_gap = 12
+
+            qr_center_x = box_x + (kpay_box_w / 2)
+            name_x = qr_center_x - (name_w / 2)
+
+            name_y = (
+                box_y + kpay_box_h + name_gap - name_bbox[1]
+            )
+
+            draw.text(
+                (name_x, name_y),
+                name_text,
+                fill=TEXT_COLOR,
+                font=font_med
+            )
+
+            # ---------------- Payment instructions ----------------
+            cn_text = "请扫描此 KPay 二维码完成付款"
+
+            en_text = (
+                "Please scan this KPay QR code to make payment."
+            )
+
+            wc_lines = [
+                "温馨提示：麻烦转账后提供转账截图",
+                "非常感谢！",
+            ]
+
+            WC_COLOR = "#cf5b4e"
+            WC_SIZE = 35
+
+            wc_bold_path = "static/fonts/NotoSansSC.ttf"
+
+            if os.path.exists(wc_bold_path):
+                font_wc = ImageFont.truetype(
+                    wc_bold_path,
+                    WC_SIZE
+                )
+
+                wc_stroke = 0
+
+            elif os.path.exists(font_path):
+                font_wc = ImageFont.truetype(
+                    font_path,
+                    WC_SIZE
+                )
+
+                wc_stroke = 1
+
+            else:
+                font_wc = font_med
+                wc_stroke = 0
+
+            cn_bbox = draw.textbbox(
+                (0, 0),
+                cn_text,
+                font=font_med
+            )
+
+            en_bbox = draw.textbbox(
+                (0, 0),
+                en_text,
+                font=font_sm
+            )
+
+            cn_h = cn_bbox[3] - cn_bbox[1]
+            en_h = en_bbox[3] - en_bbox[1]
+
+            line_gap = 16
+            wc_gap_above = 28
+            wc_line_gap = 12
+
+            wc_boxes = [
+                draw.textbbox(
+                    (0, 0),
+                    t,
+                    font=font_wc,
+                    stroke_width=wc_stroke
+                )
+                for t in wc_lines
+            ]
+
+            wc_hs = [
+                b[3] - b[1] for b in wc_boxes
+            ]
+
+            wc_block_h = (
+                sum(wc_hs)
+                + wc_line_gap * (len(wc_lines) - 1)
+            )
+
+            # Text block sits to the left of QR
+            text_right = box_x - 40
+
+            block_h = (
+                cn_h
+                + line_gap
+                + en_h
+                + wc_gap_above
+                + wc_block_h
+            )
+
+            ty = box_y + (kpay_box_h - block_h) // 2
+
+            cn_w = draw.textlength(
+                cn_text,
+                font=font_med
+            )
+
+            en_w = draw.textlength(
+                en_text,
+                font=font_sm
+            )
+
+            draw.text(
+                (text_right - cn_w, ty - cn_bbox[1]),
+                cn_text,
+                fill=TEXT_COLOR,
+                font=font_med
+            )
+
+            en_y = ty + cn_h + line_gap
+
+            draw.text(
+                (text_right - en_w, en_y - en_bbox[1]),
+                en_text,
+                fill=MUTED_COLOR,
+                font=font_sm
+            )
+
+            # ---------------- Bold reminder ----------------
+            wy = en_y + en_h + wc_gap_above
+
+            for t, b, h in zip(
+                wc_lines,
+                wc_boxes,
+                wc_hs
+            ):
+                w = draw.textlength(
+                    t,
+                    font=font_wc
+                )
+
+                draw.text(
+                    (text_right - w, wy - b[1]),
+                    t,
+                    fill=WC_COLOR,
+                    font=font_wc,
+                    stroke_width=wc_stroke,
+                    stroke_fill=WC_COLOR
+                )
+
+                wy += h + wc_line_gap
+
+            # Small accent line tying text to QR
+            accent_y = box_y + kpay_box_h // 2
+
+            draw.line(
+                (
+                    text_right + 12,
+                    accent_y,
+                    box_x - 12,
+                    accent_y
+                ),
+                fill=BORDER_COLOR,
+                width=2
+            )
 
         # ---------------- Save voucher ----------------
         filename = f"{uuid.uuid4()}.jpg"
