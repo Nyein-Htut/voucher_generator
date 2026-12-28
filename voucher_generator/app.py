@@ -269,10 +269,10 @@ def generate():
         y = 105
 
         for label, lines in meta_items:
-            text(435, y + 1, label, font_sm, MUTED)
+            text(485, y + 1, label, font_sm, MUTED)
 
             for line in lines:
-                text(630, y, line, font_reg)
+                text(680, y, line, font_reg)
                 y += 46
 
             y += 28
