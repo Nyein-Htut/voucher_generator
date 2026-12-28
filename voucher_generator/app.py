@@ -44,6 +44,7 @@ def generate():
         disc_pcts = request.form.getlist('disc_pct[]')
         disc_amts = request.form.getlist('disc_amt[]')
         delivery = int(request.form['delivery'])
+        prepaid = int(to_float(request.form.get('prepaid', '')) + 0.5)
 
         invoice_rows = []
         subtotal = 0
@@ -99,6 +100,14 @@ def generate():
         total = subtotal + delivery          # original total (before discount)
         payable = total - total_discount     # final amount after discount
 
+        if prepaid < 0 or prepaid > payable:
+            return jsonify({
+                "success": False,
+                "error": f"Prepaid must be between 0 and {payable:,} MMK"
+            }), 400
+
+        balance = payable - prepaid
+
         # ---------------- Logo ----------------
         logo_w, logo_h = 600, 150
         logo_exists = False
@@ -143,6 +152,9 @@ def generate():
 
         if total_discount > 0:
             calculated_y += 70 * 2   # extra 优惠 and 应付 lines
+
+        if prepaid > 0:
+            calculated_y += 70 * 2
 
         calculated_y += 20 + 50 + 60 + 100
 
@@ -365,6 +377,13 @@ def generate():
             ]
         else:
             summary_lines = [("总计(Total)", total, 0)]
+
+        if prepaid > 0:
+            summary_lines = [(l, a, 0) for l, a, _ in summary_lines]
+            summary_lines += [
+                ("预付(Prepaid)", prepaid, 0),
+                ("剩余应付(Balance Due)", balance, 1),
+            ]
 
         for idx, (label, amount, bold) in enumerate(summary_lines):
             amount_str = f"{amount:,} MMK"

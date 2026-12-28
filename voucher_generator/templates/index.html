@@ -455,6 +455,11 @@
                 <input type="number" name="delivery" placeholder="0" class="form-control" required>
             </div>
 
+            <div class="mb-4">
+                <label class="form-label-custom">Prepaid Amount / 预付金额 (MMK)</label>
+                <input type="number" name="prepaid" placeholder="0" min="0" step="1" class="form-control">
+            </div>
+
             <div class="total-box mb-4">
                 <i class="bi bi-clock-history me-2"></i>
                 Estimated Total: Auto Calculated in JPG
@@ -704,14 +709,10 @@ voucherForm.addEventListener('submit', async function (e) {
             body: new FormData(this)
         });
 
-        if (!response.ok) {
-            throw new Error('Server returned HTTP Error Status ' + response.status);
-        }
+        const data = await response.json().catch(() => ({}));
 
-        const data = await response.json();
-
-        if (!data.success || !data.file_url) {
-            throw new Error(data.error || 'Could not generate voucher.');
+        if (!response.ok || !data.success || !data.file_url) {
+            throw new Error(data.error || 'Could not generate voucher (HTTP ' + response.status + ').');
         }
 
         // Fetch the actual JPG before opening the preview.
@@ -868,6 +869,7 @@ function parseOrder(raw) {
 
     const items = [];
     let delivery = 0;
+    let prepaid = 0;
     let m;
 
     while ((m = re.exec(text)) !== null) {
@@ -876,17 +878,19 @@ function parseOrder(raw) {
 
         if (!name) continue;
 
-        if (/车费|运费|送货|配送|delivery/i.test(name)) {
+        if (/预付|已付|定金|订金|押金|prepaid|deposit/i.test(name)) {
+            prepaid = price;
+        } else if (/车费|运费|送货|配送|delivery/i.test(name)) {
             delivery = price;
         } else {
             items.push({ name, price });
         }
     }
 
-    return { items, delivery };
+    return { items, delivery, prepaid };
 }
 
-function applyOrder({ items, delivery }) {
+function applyOrder({ items, delivery, prepaid }) {
     const container = document.getElementById('items-container');
 
     container.innerHTML = '';
@@ -898,6 +902,7 @@ function applyOrder({ items, delivery }) {
     }
 
     document.querySelector('[name="delivery"]').value = delivery || 0;
+    document.querySelector('[name="prepaid"]').value = prepaid || '';
 }
 
 function finishVoice() {
@@ -908,7 +913,7 @@ function finishVoice() {
         return;
     }
 
-    applyOrder({ items, delivery });
+    applyOrder(parseOrder(finalText));
 
     if (voucherForm.checkValidity()) {
         showToast('Generating… / 正在生成…');
